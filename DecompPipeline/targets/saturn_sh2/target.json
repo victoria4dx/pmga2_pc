@@ -1,0 +1,471 @@
+{
+  "cpu": "SH-2",
+  "platform": "Sega Saturn",
+  "ghidra_language": "SuperH:BE:32:SH-2",
+  "ghidra_loader": "BinaryLoader",
+  "load_address": "0x06000000",
+  "fsca_table": true,
+  "param_summaries": true,
+  "coverage_inputs": false,
+  "branch_coverage": true, "targeted_vectors": true,
+  "mock_junk": true, "mock_writes": true, "call_snapshots": true, "exit_frame": true,
+  "reach_calls": {
+    "runs": 800,
+    "seconds": 150
+  },
+  "oracle_work_per_s": 65000,
+  "fpu_state": false,
+  "hw_reads": {
+    "20100063": [
+      "00",
+      "SMPC SF, no command in progress: 0 after reset (Yabause smpc.c SmpcReset memset; Beetle ss/smpc.c SMPC_Reset SF = 0), set by a write and cleared when the command ends",
+      1
+    ],
+    "20100061": [
+      "00",
+      "SMPC SR after reset: 0 (Yabause smpc.c SmpcReset memset; Beetle ss/smpc.c SR = 0x00). INTBACK changes it",
+      1
+    ],
+    "20100021": [
+      "00",
+      "SMPC OREG0 after reset: 0 (Yabause smpc.c SmpcReset memset; Beetle ss/smpc.c memset OREG). INTBACK fills it",
+      1
+    ],
+    "25890018": [
+      "0043",
+      "CD block CR1 after reset, first half of the CDBLOCK signature (Yabause cs2.c Cs2Reset; Beetle ss/cdb.c the same words): the report overwrites it later",
+      2
+    ],
+    "2589001c": [
+      "4442",
+      "CD block CR2 after reset: the signature (Yabause cs2.c Cs2Reset)",
+      2
+    ],
+    "25890020": [
+      "4c4f",
+      "CD block CR3 after reset: the signature (Yabause cs2.c Cs2Reset)",
+      2
+    ],
+    "25890024": [
+      "434b",
+      "CD block CR4 after reset: the signature (Yabause cs2.c Cs2Reset)",
+      2
+    ],
+    "ffffff8c": [
+      "00000003",
+      "SH-2 DMAC CHCR0 after a completed transfer: DE stays 1, TE set (Yabause sh2core.c DMATransfer sets CHCR bit 1, never clears DE); the state the code that starts a transfer waits for",
+      4
+    ],
+    "ffffff9c": [
+      "00000003",
+      "SH-2 DMAC CHCR1 after a completed transfer, as CHCR0 (Yabause sh2core.c DMATransfer)",
+      4
+    ],
+    "ffffffb0": [
+      "00000000",
+      "SH-2 DMAC DMAOR after reset: 0 (Yabause sh2core.c OnchipReset)",
+      4
+    ],
+    "25fe007c": [
+      "00000000",
+      "SCU DSTA idle, no DMA or DSP transfer active: 0 (Yabause scu.c ScuReset, flags set only while a transfer runs)",
+      4
+    ],
+    "25fe0080": [
+      "00000000",
+      "SCU DSP program control after reset: 0, EX clear, program stopped (Yabause scu.c ScuReset ProgControlPort.all = 0)",
+      4
+    ],
+    "25fe00a4": [
+      "00000000",
+      "SCU IST after reset: 0, no interrupt pending (Yabause scu.c ScuReset)",
+      4
+    ],
+    "25f80000": [
+      "0000",
+      "VDP2 TVMD after reset: 0, display off (Yabause vdp2.c Vdp2Reset)",
+      2
+    ],
+    "25f80004": [
+      "0008",
+      "VDP2 TVSTAT with the display off as TVMD above: VBLANK forced on when DISP is clear (Yabause vdp2.c Vdp2ReadWord case 0x004)",
+      2
+    ],
+    "25f80008": [
+      "0000",
+      "VDP2 HCNT, no external latch: 0 (Yabause vdp2.c: written only by Vdp2SendExternalLatch)",
+      2
+    ],
+    "25d00010": [
+      "0000",
+      "VDP1 EDSR after reset: 0 (Beetle ss/vdp1.c VDP1_Reset); it changes with draw and swap history",
+      2
+    ],
+    "fffffe11": [
+      "80",
+      "SH-2 FRT FTCSR with ICF set: the input capture the other CPU's MINIT/SINIT raises and the polling loops wait for (Yabause sh2core.c MSH2InputCaptureWriteWord)",
+      1
+    ],
+    "fffffe16": [
+      "00",
+      "SH-2 FRT TCR after reset: 0 (Yabause sh2core.c OnchipReset)",
+      1
+    ],
+    "fffffe92": [
+      "00",
+      "SH-2 CCR after reset: 0, cache off (Yabause sh2core.c OnchipReset)",
+      1
+    ]
+  },
+  "hw_read_sizes": [
+    1,
+    2,
+    4
+  ],
+  "address_mirrors": {
+    "26": "06",
+    "20": "00"
+  },
+  "agent_cpu": "SH-2",
+  "agent_reminders": "agent_reminders.md",
+  "judge_memory": {
+    "image_base": "0x06000000",
+    "entry_sp": "0x060fe000",
+    "stack_lo": "0x060f0000",
+    "endian": "big",
+    "word_mirror": false,
+    "stack_hi": "0x06100000",
+    "ram": [
+      "0x06000000",
+      "0x06100000"
+    ],
+    "float_regs": false,
+    "hw_windows": [
+      ["0x20100000", "0x2017ffff"],
+      ["0x25800000", "0x258fffff"],
+      ["0x25a00000", "0x25d7ffff"],
+      ["0x25e00000", "0x25fbffff"],
+      ["0x25fe0000", "0x25feffff"],
+      ["0xfffffe00", "0xffffffff"]
+    ],
+    "unmapped": [
+      [
+        "0x00200000",
+        "0x00300000"
+      ]
+    ]
+  },
+  "abi": {
+    "int_args": [
+      "r4",
+      "r5",
+      "r6",
+      "r7"
+    ],
+    "float_args": [],
+    "extra_inputs_allowed": [
+      "r0",
+      "r1",
+      "r2",
+      "r3"
+    ],
+    "returns": {
+      "int": "r0",
+      "float": "fr0",
+      "int64": [
+        "r0",
+        "r1"
+      ]
+    },
+    "callee_saved": [
+      "r8",
+      "r9",
+      "r10",
+      "r11",
+      "r12",
+      "r13",
+      "r14"
+    ],
+    "stack_args": {
+      "base": "r15",
+      "words": 8
+    },
+    "entry_sp": "0x060fe000",
+    "return_sentinel": "0x060ff000"
+  },
+  "memory": {
+    "ram": [
+      "0x06000000",
+      "0x06100000"
+    ],
+    "ram_low": [
+      "0x00200000",
+      "0x00300000"
+    ],
+    "stack": [
+      "0x060f0000",
+      "0x06100000"
+    ],
+    "scratch": [
+      "0x060e0000",
+      "0x060e1000"
+    ],
+    "mmio": [
+      [
+        "0x00100000",
+        "0x00200000"
+      ],
+      [
+        "0x02000000",
+        "0x06000000"
+      ],
+      [
+        "0x20100000",
+        "0x20200000"
+      ],
+      [
+        "0x22000000",
+        "0x26000000"
+      ],
+      [
+        "0xfffffe00",
+        "0x100000000"
+      ]
+    ]
+  },
+  "locked_scripts": [
+    "TcBalance.java",
+    "TcBase.java",
+    "TcBound.java",
+    "TcBoundPass.java",
+    "TcBudget.java",
+    "TcCalls.java",
+    "TcCatalog.java",
+    "TcCfg.java",
+    "TcCount.java",
+    "TcDirs.java",
+    "TcEmu.java",
+    "TcExit.java",
+    "TcFacts.java",
+    "TcFguide.java",
+    "TcFlow.java",
+    "TcFold.java",
+    "TcFpu.java",
+    "TcFret.java",
+    "TcGuide.java",
+    "TcHw.java",
+    "TcJunk.java",
+    "TcLate.java",
+    "TcLive.java",
+    "TcLoads.java",
+    "TcOracle.java",
+    "TcPair.java",
+    "TcPrepare.java",
+    "TcProvenance.java",
+    "TcReach.java",
+    "TcRepair.java",
+    "TcRescue.java",
+    "TcRound.java",
+    "TcSaves.java",
+    "TcSentinel.java",
+    "TcSig.java",
+    "TcSpin.java",
+    "TcSq.java",
+    "TcSr.java",
+    "TcStack.java",
+    "TcStrict.java",
+    "TcSum.java",
+    "TcTail.java",
+    "TcText.java",
+    "TcTrack.java",
+    "TcVectors.java"
+  ],
+  "known_blockers": [
+    {
+      "name": "R8 code read (input generator lets random pointers reach code; fix the generator, not R8)",
+      "rx": "^R8: read machine code at ",
+      "after": 2
+    }
+  ],
+  "blocker_kinds": [
+    {
+      "id": "ghidra_timeout",
+      "status": [
+        "error"
+      ],
+      "detail": "^Ghidra (timeout|stopped)",
+      "fix": "infrastructure: re-run the preparation alone on an idle machine with a longer ghidra_timeout_s; if it still times out, read the slot log for the hanging script"
+    },
+    {
+      "id": "fpu_bank_mode",
+      "status": [
+        "skipped"
+      ],
+      "detail": "^unsupported: float pair/bank mode switch",
+      "fix": "checker (batch 7, fpu_state): the whole FPU (fr0..15, XMTRX, FPSCR.FR/SZ/PR) is state for mode-switching functions; re-prepare these"
+    },
+    {
+      "id": "xmtrx",
+      "status": [
+        "failed"
+      ],
+      "detail": "^blocked: XMTRX",
+      "diff": "^xf\\d+ \\(XMTRX\\): ",
+      "fix": "checker (batch 7, fpu_state): XMTRX is compared at exit and at every call (sh4_frchg, sh4_fschg, sh4_ftrv_fv); re-prepare these"
+    },
+    {
+      "id": "entry_regs",
+      "status": [
+        "skipped"
+      ],
+      "detail": "^unsupported: reads (f?r\\d+(, )?)+ at entry",
+      "fix": "checker: parameter storage r0..r3 and fr4..fr11 read before written (signature inputs from dataflow); entry fr0..fr3 alone as FPU state (8f96131)",
+      "fixed_at": "2026-10-18T18:59:38"
+    },
+    {
+      "id": "odd_return",
+      "status": [
+        "skipped"
+      ],
+      "detail": "^unsupported: (return in r\\d+|\\d+-bit return value)",
+      "fix": "checker: any return register, and a u64 return in r0:r1, in the harness and runtime"
+    },
+    {
+      "id": "decompile_failed",
+      "status": [
+        "skipped"
+      ],
+      "detail": "^unsupported: decompile failed",
+      "fix": "packet: asm-only packet with a signature from dataflow; Haiku translates from the asm"
+    },
+    {
+      "id": "outside_body",
+      "status": [
+        "skipped"
+      ],
+      "detail": "^unsupported: executes code outside its body",
+      "fix": "checker: cross-module calls (an overlay jumping into another overlay or the main binary)"
+    },
+    {
+      "id": "oracle_bad_pointers",
+      "status": [
+        "skipped"
+      ],
+      "detail": "^oracle could not produce .*(write outside RAM|fault: read)",
+      "fix": "oracle: seed pointer-like parameters (and pointers loaded through them) into a scratch RAM window"
+    },
+    {
+      "id": "oracle_call_loop",
+      "status": [
+        "skipped"
+      ],
+      "detail": "^oracle could not produce .*more than \\d+ calls",
+      "fix": "oracle: model PR-redirected tail calls (lds rN,PR then bra: the callee returns to the loaded PR); check for data seeded as code"
+    },
+    {
+      "id": "oracle_underflow",
+      "status": [
+        "skipped"
+      ],
+      "detail": "^oracle could not produce .*float underflow",
+      "fix": "oracle: model FPSCR.DN denormal flush instead of rejecting the run"
+    },
+    {
+      "id": "oracle_step_limit",
+      "status": [
+        "skipped"
+      ],
+      "detail": "^oracle could not produce .*step limit",
+      "fix": "oracle: an input-dependent loop the random inputs never end, or data seeded as code; read the function first"
+    },
+    {
+      "id": "oracle_emulation_error",
+      "status": [
+        "skipped"
+      ],
+      "detail": "^oracle could not produce .*emulation error",
+      "fix": "oracle/SLEIGH: an instruction the emulator cannot decode; usually data seeded as code (prune it)"
+    },
+    {
+      "id": "r8_code_read",
+      "status": [
+        "failed"
+      ],
+      "detail": "^blocked: R8",
+      "diff": "^R8: read machine code at ",
+      "fix": "oracle: keep pointer inputs out of the code range in the input generator; do not loosen R8"
+    },
+    {
+      "id": "invalid_access",
+      "status": [
+        "failed"
+      ],
+      "diff": "^invalid guest memory access",
+      "fix": "oracle: random pointers reach unmapped memory on the C side; seed pointers into RAM (same fix as oracle_bad_pointers)"
+    },
+    {
+      "id": "float_inputs_missing",
+      "status": [
+        "failed"
+      ],
+      "diff_all": true,
+      "diff": "^(fr1[2-5] \\(vector register, sh4_fr\\(\\d+\\)\\) at exit|call #\\d+ to 0x[0-9a-f]+: argument fr\\d+ )",
+      "fix": "checker: TcPrepare adds fr4..fr11 read before written as parameters (entry float registers the C cannot see)"
+    },
+    {
+      "id": "hidden_only",
+      "status": [
+        "failed"
+      ],
+      "diff": "only in the hidden set",
+      "fix": "retry: more dev vectors (e.g. 96) so the edge case shows in dev; the hidden check is unchanged"
+    },
+    {
+      "id": "crash_or_hang",
+      "status": [
+        "failed"
+      ],
+      "diff": "^(no result for this vector|C code raised exception)",
+      "fix": "retry: the C crashes or loops on some vectors; one more Haiku run from its best work.c"
+    },
+    {
+      "id": "translation_mismatch",
+      "status": [
+        "failed"
+      ],
+      "diff_all": true,
+      "diff": "^(memory 0x|return value |call #\\d+|\\.\\.\\. and \\d+ more differing)",
+      "fix": "retry: a real translation mistake (memory, return value, call target or argument); one more Haiku run from its best work.c"
+    },
+    {
+      "id": "no_build",
+      "status": [
+        "failed"
+      ],
+      "stage": "^(build|lint)$",
+      "fix": "retry: the last attempt does not build or breaks a rule; one more Haiku run from its best work.c"
+    }
+  ],
+  "translator": {
+    "name": "sh2-translate",
+    "command": ["{python}", "{target}/translate.py", "--repo", "{repo}", "--binary", "{binary}", "--addr", "{addr}",
+                "--meta", "{meta}", "--target-json", "{target_json}", "--bodies", "{bodies}", "--out", "{out}"],
+    "timeout_s": 120
+  },
+  "shared_scripts": ["decode"],
+  "stamp_scopes": [
+    {"scope": "oracle_decode_memo", "flags": ["oracle_decode_memo"],
+     "why": "TcDecode (core/ghidra_shared/decode, called from TcStrict.of) changes no harness byte while oracle_decode_memo is off: without DP_ORACLE_DECODE_MEMO=1 on() returns at once and each emulator keeps Ghidra's own disassembler; with it on, every function by design: a code address's decoded block and p-code are kept with the bytes they came from and given back only while those bytes are unchanged, the same p-code runs and every emulator read and write is the old one",
+     "scripts": {"TcDecode.java": [null, "4aef3f72301b1badf0d2b2ef3f25d2dc294944abfa309d58a30cd731862a876e"], "TcStrict.java": ["324b6eb910d88a345dbc7868b056daf3099992503b324dd191f5591f39a8eefe", "7839464b1f3c5d05b8e9e1146f021d10f4067f77f8f341bd997f84441d47aa57"]}},
+    {"scope": "unlisted_call_args", "why": "TcTrack.of writes CA lines also at a direct call or branch to code no listed callee starts, and at a run on past the body's end (2026-11-07): only a body without a computed call or jump that has one makes other bytes (core/unchecked_args.sh_in_scope / ppc_in_scope)",
+     "scripts": {"TcTrack.java": ["4c4c62903bbdc96be36d1a038404945ff38ae801fa25eadcbbc8a3fc4a6b60dc", "f88aa365763470303fec97944d13b755a8583c3f93810b26641b1dae0e0ed73c"]}},
+    {"scope": "boundary_vectors", "flags": ["boundary_vectors"],
+     "why": "the compare-edge pass (TcBound.Edges, TcBoundPass.edges) changes no harness byte while boundary_vectors is off: its edges are never recorded and the pass never runs",
+     "scripts": {
+       "TcBound.java": ["f2f05bdacf2971165552f416d43b68da032190280612ff7134273ce9b9023165", "201c711521ea78477868cdf0f5a97c4a0be78650f4311d51d0c001b963f6535c"],
+       "TcBoundPass.java": ["dfc76db283ecba04446c0b7c13e9a7045288cc7cdebde3194a446a3a547973ef", "f0cb461dc3b91180b30688e70106954e304680518cd58897edde07671d9dac0e"],
+       "TcFacts.java": ["96294dd78364cf0fabc865c1fbbe34b2922bfda846cda7fa45d4b99dbc4b1701", "a151c519c03479838adb9231761fc9e8e77664501baf3c4818c704303ef190a6"],
+       "TcOracle.java": ["6c85cd07bb87d33e5633691800558837d43f36aac9bbd214ae195dbbb9b3a8da", "ddd833806287ec28a1087be0a5f9d765b2b31eaf1ee4bcde4081daff7f0acc16"],
+       "TcPrepare.java": ["403d588eb823f21a4dd546a22c851cc6c33bc5c8f3392e3dd5a6f7ce01990c16", "997348d35bf270676d725b381703759e2d9d2e199bff142d98e09835e97af889"]}}
+  ]
+}

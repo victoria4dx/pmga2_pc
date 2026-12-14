@@ -1,0 +1,25 @@
+{
+  "name": "pmga2",
+  "target": "xbox360_ppc",
+  "ghidra_name": "pmga2",
+  "binary": "image.bin",
+  "binary_sha256": "e3c6682734f3fea306f8f748b0e907c44198ab6f8f70825c35eeb0898837fead",
+  "game_ranges": [
+    [
+      "820b0000",
+      "824c2000"
+    ]
+  ],
+  "global_ranges": [
+    [
+      "824d0000",
+      "82895c40"
+    ]
+  ],
+  "fixed_regs": {
+    "r13": "0x7fff0000"
+  },
+  "references": [],
+  "port": 8731,
+  "ghidra_setup_timeout_s": 7200
+}

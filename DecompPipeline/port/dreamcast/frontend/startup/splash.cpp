@@ -1,0 +1,43 @@
+#include "splash.hpp"
+#include "logo.hpp"
+#include <windows.h>
+#include <gdiplus.h>
+#include <stdexcept>
+
+extern "C" IMAGE_DOS_HEADER __ImageBase;
+namespace dreamcast {
+Startup::Session::Session() {
+    Gdiplus::GdiplusStartupInput input;
+    if (Gdiplus::GdiplusStartup(&token,&input,nullptr) != Gdiplus::Ok)
+        throw std::runtime_error("Cannot initialise Dreamcast logo drawing");
+}
+Startup::Session::~Session() { Gdiplus::GdiplusShutdown(token); }
+
+Startup::Startup() : pixels(640 * 480),
+    surface(640,480,640*4,PixelFormat32bppRGB,reinterpret_cast<BYTE*>(pixels.data())),
+    graphics(&surface) {
+    if (graphics.GetLastStatus() != Gdiplus::Ok)
+        throw std::runtime_error("Cannot draw Dreamcast startup surface");
+}
+
+bool Startup::draw(unsigned ms) {
+    // Reuse the host's pixel buffer while the picture holds still.
+    unsigned sample = ms;
+    if (ms < 890) sample = 0;
+    else if (ms >= 11449) sample = 11449;
+    else if (ms >= 6390 && ms <= 10600) sample = 6390;
+    if (sample != previous) {
+        drawLogo(graphics,0,0,640,480,sample);
+        graphics.Flush(Gdiplus::FlushIntentionSync);
+        previous = sample;
+    }
+    return ms < 11733;
+}
+
+const void* startupWave(unsigned& bytes) {
+    HINSTANCE module = reinterpret_cast<HINSTANCE>(&__ImageBase);
+    auto res = FindResourceW(module,L"DREAMCAST_STARTUP",L"WAVE");
+    bytes = SizeofResource(module,res);
+    return res ? LockResource(LoadResource(module,res)) : nullptr;
+}
+} // namespace dreamcast

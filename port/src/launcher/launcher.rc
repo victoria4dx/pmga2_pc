@@ -1,0 +1,2 @@
+/* the launcher's icon (resource 1, loaded by launcher.c for its window and shown for the exe): Pac-Man, the user's picture of 2026-12-11 */
+1 ICON "pmga.ico"

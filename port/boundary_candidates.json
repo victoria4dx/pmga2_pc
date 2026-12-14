@@ -1,0 +1,363 @@
+{
+ "seeds": {
+  "vd_import": 19,
+  "gpu_window": 7,
+  "string": 2
+ },
+ "members": 108,
+ "bytes": 48492,
+ "ranges": [
+  [
+   "822fb0d8",
+   "822fb29c"
+  ],
+  [
+   "822fb6a0",
+   "822fb818"
+  ],
+  [
+   "822fce48",
+   "822fce54"
+  ],
+  [
+   "822fe340",
+   "822fe410"
+  ],
+  [
+   "82300ac0",
+   "82300bf8"
+  ],
+  [
+   "823012c0",
+   "82301498"
+  ],
+  [
+   "823015b0",
+   "8230161c"
+  ],
+  [
+   "82301a18",
+   "82301a60"
+  ],
+  [
+   "82301c30",
+   "82301c78"
+  ],
+  [
+   "82301ee8",
+   "82302044"
+  ],
+  [
+   "82303720",
+   "8230376c"
+  ],
+  [
+   "823037e8",
+   "82303ac4"
+  ],
+  [
+   "82303b70",
+   "823041ec"
+  ],
+  [
+   "823043d0",
+   "82304e18"
+  ],
+  [
+   "823059e8",
+   "82305eb4"
+  ],
+  [
+   "82308620",
+   "8230863c"
+  ],
+  [
+   "82308700",
+   "82308794"
+  ],
+  [
+   "82308e38",
+   "82309108"
+  ],
+  [
+   "82309bf0",
+   "82309da4"
+  ],
+  [
+   "82309eb0",
+   "82309ee4"
+  ],
+  [
+   "82309f78",
+   "82309fdc"
+  ],
+  [
+   "8230a128",
+   "8230a4f0"
+  ],
+  [
+   "8230a6d0",
+   "8230a7e8"
+  ],
+  [
+   "8230a9f8",
+   "8230b238"
+  ],
+  [
+   "8230cae8",
+   "8230cb70"
+  ],
+  [
+   "8230ce38",
+   "8230d284"
+  ],
+  [
+   "8230d348",
+   "8230da9c"
+  ],
+  [
+   "8230df18",
+   "8230e1fc"
+  ],
+  [
+   "8230e618",
+   "8230e660"
+  ],
+  [
+   "8230e6d0",
+   "8230ee60"
+  ],
+  [
+   "8230ef08",
+   "82310450"
+  ],
+  [
+   "823104c0",
+   "82310594"
+  ],
+  [
+   "82310728",
+   "82310898"
+  ],
+  [
+   "82312ce0",
+   "82312d44"
+  ],
+  [
+   "82313500",
+   "8231394c"
+  ],
+  [
+   "82314018",
+   "82314270"
+  ],
+  [
+   "82314a68",
+   "82314f00"
+  ],
+  [
+   "82315250",
+   "82315c9c"
+  ],
+  [
+   "82315d78",
+   "82317eb4"
+  ],
+  [
+   "82318140",
+   "8231850c"
+  ],
+  [
+   "82319050",
+   "82319074"
+  ],
+  [
+   "82319330",
+   "8231adf4"
+  ],
+  [
+   "8231b4b8",
+   "8231b558"
+  ],
+  [
+   "8231c540",
+   "8231c734"
+  ],
+  [
+   "824637e8",
+   "824639dc"
+  ]
+ ],
+ "entry_points": [
+  {
+   "addr": "823046b0",
+   "callers_outside": 3,
+   "first_callers": [
+    "82118968",
+    "82304e18",
+    "8231c100"
+   ]
+  },
+  {
+   "addr": "82308620",
+   "callers_outside": 1,
+   "first_callers": [
+    "82318b88"
+   ]
+  },
+  {
+   "addr": "82308e38",
+   "callers_outside": 5,
+   "first_callers": [
+    "82309868",
+    "82318638",
+    "823187c8",
+    "8231b558"
+   ]
+  },
+  {
+   "addr": "8230d3c8",
+   "callers_outside": 1,
+   "first_callers": [
+    "822fb378"
+   ]
+  },
+  {
+   "addr": "8230d820",
+   "callers_outside": 1,
+   "first_callers": [
+    "822fb818"
+   ]
+  },
+  {
+   "addr": "8230e078",
+   "callers_outside": 2,
+   "first_callers": [
+    "8230e200",
+    "8230e298"
+   ]
+  },
+  {
+   "addr": "82317b58",
+   "callers_outside": 2,
+   "first_callers": [
+    "82312ad8",
+    "82314f00"
+   ]
+  },
+  {
+   "addr": "82318418",
+   "callers_outside": 2,
+   "first_callers": [
+    "82318510",
+    "82318b88"
+   ]
+  }
+ ],
+ "vd_calls": {
+  "823046b0": [
+   "VdGetSystemCommandBuffer",
+   "VdPersistDisplay",
+   "VdSwap"
+  ],
+  "8230a128": [
+   "VdEnableRingBufferRPtrWriteBack",
+   "VdInitializeRingBuffer",
+   "VdSetSystemCommandBufferGpuIdentifierAddress"
+  ],
+  "8230cf40": [
+   "VdCallGraphicsNotificationRoutines"
+  ],
+  "8230cfb8": [
+   "VdCallGraphicsNotificationRoutines"
+  ],
+  "8230d020": [
+   "VdGetCurrentDisplayInformation",
+   "VdQueryVideoMode",
+   "VdSetDisplayMode",
+   "VdSetDisplayModeOverride"
+  ],
+  "8230d1a0": [
+   "VdShutdownEngines"
+  ],
+  "8230d1f0": [
+   "VdInitializeEngines",
+   "VdSetGraphicsInterruptCallback"
+  ],
+  "8230d3c8": [
+   "VdSetGraphicsInterruptCallback",
+   "VdSetSystemCommandBufferGpuIdentifierAddress",
+   "VdShutdownEngines"
+  ],
+  "8230d5a0": [
+   "VdQueryVideoMode"
+  ],
+  "8230d820": [
+   "VdIsHSIOTrainingSucceeded"
+  ],
+  "8230e078": [
+   "VdGetCurrentDisplayGamma"
+  ],
+  "8230e6d0": [
+   "VdEnableDisableClockGating"
+  ],
+  "82315968": [
+   "VdQueryVideoMode"
+  ],
+  "82316018": [
+   "VdQueryVideoFlags"
+  ],
+  "823161b8": [
+   "VdCallGraphicsNotificationRoutines"
+  ],
+  "823175c8": [
+   "VdQueryVideoMode"
+  ],
+  "82317b58": [
+   "VdInitializeScalerCommandBuffer"
+  ],
+  "82319c88": [
+   "VdGetCurrentDisplayInformation"
+  ],
+  "8231a0d8": [
+   "VdGetCurrentDisplayInformation"
+  ]
+ },
+ "span_candidates": [
+  {
+   "lo": "822faf00",
+   "hi_function": "8231c7e0",
+   "called_from_outside": 118,
+   "leaves_for": 38,
+   "members": 567
+  },
+  {
+   "lo": "822faf00",
+   "hi_function": "8231c9d8",
+   "called_from_outside": 118,
+   "leaves_for": 38,
+   "members": 568
+  },
+  {
+   "lo": "822faf30",
+   "hi_function": "8231c7e0",
+   "called_from_outside": 118,
+   "leaves_for": 39,
+   "members": 566
+  },
+  {
+   "lo": "822faf30",
+   "hi_function": "8231c9d8",
+   "called_from_outside": 118,
+   "leaves_for": 39,
+   "members": 567
+  },
+  {
+   "lo": "822faef0",
+   "hi_function": "8231c7e0",
+   "called_from_outside": 119,
+   "leaves_for": 38,
+   "members": 568
+  }
+ ]
+}
