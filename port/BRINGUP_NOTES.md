@@ -1208,7 +1208,7 @@ Linux:
 - Left out: DLSS, Leia SR, RenHDrum's HD rumble, the launcher and the title bar's menu.
 
 Checked in a virtual PC (QEMU without hardware help, Mesa's software renderer, so about one frame a second; nothing shown on this PC): setup from the .iso
-with a virtual controller through the setup screen, then the game by itself, full screen; stepped without a window to the main menu and into a new game,
+with a virtual controller through the setup screen, then the game by itself, full screen; stepped without a window to the main menu, the first cutscene and the tutorial level,
 pictures and sound level right; the AppImage by itself, unpacked in a read-only folder with a space in its name, and with RecompLauncher's variables.
 On Windows `regress.py`'s five cases pass on the same source.
 
