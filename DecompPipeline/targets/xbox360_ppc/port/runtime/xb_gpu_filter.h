@@ -26,7 +26,8 @@ typedef struct {
     ID3D11GeometryShader *gs;
     ID3D11PixelShader *ps;
 } SetFilter;
-static SetFilter s_sf;
+static SetFilter s_sf_of[2], *s_sfp = s_sf_of;   /* the immediate context's and the right eye's list's (xb_gpu_eyerun.h); s_sf is the one drawn on */
+#define s_sf (*s_sfp)
 
 static int set_filter_on(void)
 {

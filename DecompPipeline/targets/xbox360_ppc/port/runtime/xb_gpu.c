@@ -18,6 +18,7 @@
 #include "console.h"
 #include "xb_xenos_colour.h"
 #include "present.h"
+#include "settings_pages.h"
 
 #pragma comment(lib, "d3dcompiler.lib")
 #pragma comment(lib, "dxguid.lib")   /* IID_ID3D11DeviceContext1, for ClearView */
@@ -86,6 +87,9 @@ static ID3D11Device *s_dev;
 static XbHostTex *depth_tex(void);
 static void depth_srv(XbHostTex *t);
 static ID3D11DeviceContext *s_ctx;
+static ID3D11DeviceContext *s_ictx;   /* the immediate context always: s_ctx is the right eye's list while one of its draws is recorded (xb_gpu_eyerun.h) */
+static int s_er_side;                 /* 1 while it is */
+static void er_join(const char *why); /* before what the recorded draws read changes, or what they write is read */
 static DWORD s_gfx_thread;   /* the thread the window belongs to: the one that draws */
 static unsigned s_game_w, s_game_h, s_tgt_w, s_tgt_h;
 static float s_scale;
@@ -289,7 +293,7 @@ static void gpu_init(void)
     if (!gfx_init()) xb_stop("d3d_host", "the base's window and device did not open", 0);
     s_gfx_thread = GetCurrentThreadId();
     s_dev = g_gfx.dev;
-    s_ctx = g_gfx.ctx;
+    s_ctx = s_ictx = g_gfx.ctx;
     s_game_w = port_console.native_w;
     s_game_h = port_console.native_h;
     frame_scale();
@@ -531,6 +535,7 @@ XbHostTex *xb_gpu_tex_cube(u32 guest, unsigned size)
 
 void xb_gpu_upload_face(XbHostTex *t, unsigned face, const void *rgba, unsigned pitch)
 {
+    er_join("a texture upload");
     ID3D11DeviceContext_UpdateSubresource(s_ctx, (ID3D11Resource *)t->tex, face, 0, rgba, pitch, 0);   /* one level: subresource = face */
 }
 
@@ -619,6 +624,7 @@ int xb_cube_on(void)
 
 void xb_gpu_upload(XbHostTex *t, const void *rgba, unsigned pitch)
 {
+    er_join("a texture upload");
     ID3D11DeviceContext_UpdateSubresource(s_ctx, (ID3D11Resource *)t->tex, 0, 0, rgba, pitch, 0);
 }
 
@@ -753,6 +759,7 @@ static XbHostTex *depth_tex(void)
 #include "xb_gpu_filter.h"   /* XB_SET_FILTER: s_sf, set_filter_on, xb_gpu_filter_reset, bind_targets */
 #include "xb_gpu_hb.h"       /* native HDR: the high-brightness buffer and the shaders' HDR edits */
 #include "xb_gpu_stereo.h"   /* 3D output: the right eye's twins, its pass and the matrices it fixes */
+#include "xb_gpu_eyerun.h"   /* 3D output: the right eye's draws recorded and executed in runs */
 #include "xb_gpu_msaa.h"     /* MSAA: the frame's surfaces' multisampled twins */
 #include "xb_gpu_dlss.h"     /* DLSS: the 3D pass drawn smaller, brought up by NVIDIA DLSS */
 
@@ -760,6 +767,7 @@ static XbHostTex *depth_tex(void)
 void xb_gpu_clear_tex(XbHostTex *t, const float *rgba)
 {
     gpu_init();
+    er_join("a clear");
     if (t && t->rtv) ID3D11DeviceContext_ClearRenderTargetView(s_ctx, t->rtv, rgba), ms_clear_rt(t, rgba);
     if (s_st_on && !s_st_right && st_has(t) && t->ertv) ID3D11DeviceContext_ClearRenderTargetView(s_ctx, t->ertv, rgba);   /* 3D output: the right eye's twin too */
 }
@@ -769,6 +777,7 @@ static void clear_one(u32 flags, const float *rgba, float z, u32 stencil);
 void xb_gpu_clear(u32 flags, const float *rgba, float z, u32 stencil)
 {
     gpu_init();
+    er_join("a clear");
     clear_one(flags, rgba, z, stencil);
     if (s_st_on && !s_st_right && (st_has(s_target[0]) || st_has(xb_depth_on() ? depth_tex() : s_depth)))   /* 3D output: the right eye's twins too */
         st_enter(), clear_one(flags, rgba, z, stencil), st_leave();
@@ -872,6 +881,7 @@ static void clear_rects_one(u32 flags, const float *rgba, float z, u32 stencil, 
 void xb_gpu_clear_rects(u32 flags, const float *rgba, float z, u32 stencil, u32 rects, unsigned n)
 {
     gpu_init();
+    er_join("a clear");
     clear_rects_one(flags, rgba, z, stencil, rects, n);
     if (s_st_on && !s_st_right && (st_has(s_target[0]) || st_has(xb_depth_on() ? depth_tex() : s_depth)))   /* 3D output: the right eye's twins too */
         st_enter(), clear_rects_one(flags, rgba, z, stencil, rects, n), st_leave();
@@ -896,7 +906,12 @@ static void clear_outside_canvas(void)
     if (!n) return;
     if (!c1 && FAILED(ID3D11DeviceContext_QueryInterface(s_ctx, &IID_ID3D11DeviceContext1, (void **)&c1))) return;
     hb_cleared(s_target[0]);   /* native HDR: the frame shown without the world's light buffer, which holds the world beside the canvas */
+    er_join("a clear");
     ID3D11DeviceContext1_ClearView(c1, (ID3D11View *)s_target[0]->rtv, black, hr, n);
+    if (s_st_on && !s_st_right && st_has(s_target[0])) {   /* 3D output: the right eye's picture too (until 2026-12-23 it kept the world at its sides) */
+        ID3D11DeviceContext1_ClearView(c1, (ID3D11View *)s_target[0]->ertv, black, hr, n);
+        st_enter(), hb_cleared(s_target[0]), st_leave();
+    }
     ms_clear_part(c1, s_target[0], black, hr, n);
     xb_edram_written(s_target[0]);
 }

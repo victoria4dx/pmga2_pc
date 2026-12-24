@@ -7,6 +7,10 @@
 #include "console.h"
 #include "scene_host.h"
 
+#ifdef __linux__
+#include <SDL3/SDL.h>
+int scene_clipboard(const char *utf8) { return SDL_SetClipboardText(utf8); }
+#else
 int scene_clipboard(const char *utf8)
 {
     int n = MultiByteToWideChar(CP_UTF8, 0, utf8, -1, NULL, 0), ok = 0;
@@ -28,6 +32,7 @@ int scene_clipboard(const char *utf8)
     if (!ok) GlobalFree(mem); /* once set, the clipboard owns it */
     return ok;
 }
+#endif
 
 char *scene_read_file(const char *path, u32 max, u32 *size)
 {

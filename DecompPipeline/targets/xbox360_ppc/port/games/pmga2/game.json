@@ -1,6 +1,7 @@
 {
  "exe": "pmga2",
  "icon": "pmga2.ico",
+ "window_app": true,
  "game_o2": true,
  "native": [
   "direct_calls",

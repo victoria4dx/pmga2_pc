@@ -6,6 +6,7 @@
 #include <string.h>
 #include "xb.h"
 #include "console.h"
+#include "xb_achieve.h"
 
 /* A file the game holds: a token in a range of its own, so that NtClose can tell it from a kernel handle. Its position is the host handle's, so a
  * read or write at an offset (a seek, then the transfer) holds the file's lock: Too Human's loader thread 82767520 and its render thread's stream
@@ -194,6 +195,7 @@ int xb_file_import(unsigned ord, const TcArgs *a, u64 *r3)
         h = CreateFileA(path, writes ? GENERIC_READ | GENERIC_WRITE : GENERIC_READ, FILE_SHARE_READ, NULL, how[disposition], FILE_ATTRIBUTE_NORMAL, NULL);
         existed = GetLastError() == ERROR_ALREADY_EXISTS;   /* CREATE_ALWAYS and OPEN_ALWAYS say so when the file was there */
         open_log("create", (u32)a->r[2], h != INVALID_HANDLE_VALUE);
+        if (!writes && h != INVALID_HANDLE_VALUE && xb_content_path(name, ignored, sizeof ignored)) xb_achieve_save_loaded();
         if (h == INVALID_HANDLE_VALUE) {
             io_done((u32)a->r[3], 0xC0000034u, 0);
             *r3 = XB_STATUS(0xC0000034u);

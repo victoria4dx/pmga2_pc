@@ -91,6 +91,14 @@ int main(int argc, char **argv)
         std::free(const_cast<char *>(block));
     }
 #endif
+    std::vector<char *> given(argv, argv + argc);
+    if (port_console.start && !has_flag(argc, argv, "--version")) { // what a start with no command line needs (console.h)
+        PortStart more{};
+        if (!port_console.start(argc, argv, &more)) return more.code;
+        for (int i = 0; i < more.n; i++) given.insert(given.begin() + (argc > 0) + i, const_cast<char *>(more.add[i]));
+        given.push_back(nullptr);
+        argc += more.n, argv = given.data();
+    }
     const char *fixed = option(argc, argv, "--fixed-clock"), *settings = option(argc, argv, "--settings");
     const char *data = option(argc, argv, "--data-directory"), *assets = option(argc, argv, "--assets");
     if (has_flag(argc, argv, "--version")) {

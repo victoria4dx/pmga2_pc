@@ -13,7 +13,7 @@ ranges in port/games/<game>/boundary.json are never translated, they are replace
 lacks, or any function without --all) translates it and what it calls directly (--depth, default 1); a stop on an import, a fault or
 a function that does not translate ends the loop with the evidence, because the next piece of kit is written by hand from it.
 Output (DIR): gen/fn_ADDR.c (the translator's port form + the thunk x360_check.gen_thunk makes, renamed xg_ADDR), gen/tables.c,
-obj/, xbox_run.exe (games/<game>/game.json "exe" names it otherwise, "icon" gives it an icon), run.log (+ run.log.stop), state.json (one row per round: the stop, what was translated), touched.txt.
+obj/, xbox_run.exe (games/<game>/game.json "exe" names it otherwise, "icon" gives it an icon, "window_app" no console window), run.log (+ run.log.stop), state.json (one row per round: the stop, what was translated), touched.txt.
 Nearest existing: port/tools/gen_port.py (the Dreamcast kit's generator, which translates the whole game up front and links
 one binary) - this one also translates what a run reaches, and stops on the kit it lacks; the build environment is core.check.msvc_env.
 """
@@ -65,10 +65,18 @@ from xenontranslate import keeps, returns, workspace  # noqa: E402
 from xenontranslate.translate import Signature, TranslateError, translate_function  # noqa: E402
 
 BASE = REPO / "port" / "base"                 # the port base every kit stands on (window, device, log, pads, pacing)
-KIT_RUNTIME = [KIT / "runtime" / n for n in ("xb_mem.c", "xb_call.c", "xb_imports.c", "xb_file.c", "xb_flow.c", "xb_prof.c", "xb_xact.c", "xb_sound.c", "xb_sound_out.c", "xb_xma_dll.c", "xb_xma_hw.c", "xb_state.c", "xb_content.c", "xb_d3d.c", "xb_vconv.c", "xb_gpu.c", "xb_main.c", "console_x360.c", "xb_dlss_ngx.c")]
+KIT_RUNTIME = [KIT / "runtime" / n for n in ("xb_mem.c", "xb_call.c", "xb_imports.c", "xb_file.c", "xb_flow.c", "xb_prof.c", "xb_xact.c", "xb_sound.c", "xb_sound_out.c", "xb_xma_dll.c", "xb_xma_hw.c", "xb_state.c", "xb_content.c", "xb_d3d.c", "xb_vconv.c", "xb_gpu.c", "xb_main.c", "console_x360.c", "xb_dlss_ngx.c", "xb_start.c", "xb_setup.c", "xb_setup_src.c", "xb_achieve.c")]
 SHARED_RUNTIME = [X360 / "runtime" / "tc_ppc.c"]
 BASE_LIBS = ["user32.lib", "gdi32.lib", "winmm.lib", "kernel32.lib", "shell32.lib", "advapi32.lib", "ole32.lib", "d3d11.lib", "dxgi.lib", "dxguid.lib",
              "comctl32.lib", "bcrypt.lib", "dbghelp.lib", "ws2_32.lib"]
+# UTF-8 as the process's code page: the kit's and the base's paths are char strings, and a folder's name can hold any letter
+WINDOW_MANIFEST = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
+<trustInfo xmlns="urn:schemas-microsoft-com:asm.v3"><security><requestedPrivileges><requestedExecutionLevel level="asInvoker" uiAccess="false"/></requestedPrivileges></security></trustInfo>
+<application xmlns="urn:schemas-microsoft-com:asm.v3"><windowsSettings><activeCodePage xmlns="http://schemas.microsoft.com/SMI/2019/WindowsSettings">UTF-8</activeCodePage></windowsSettings></application>
+</assembly>
+"""
+ACH_SRC = BASE / "third_party" / "rl_achievements_build.c"   # Recomp Achievements, with its own include folders
 DLSS_SRC = KIT / "runtime" / "xb_dlss_ngx.c"
 
 
@@ -81,6 +89,13 @@ def dlss_sdk(cfg):
     p = pathlib.Path(p)
     need = [p / "include" / "nvsdk_ngx.h", p / "lib" / "nvsdk_ngx_s.lib", p / "bin" / "nvngx_dlss.dll"]
     return p if all(x.is_file() for x in need) else None
+
+
+def renhdrum_dll(cfg):
+    """RenHDrum's renhdrum.dll (HD rumble and haptics, port/base/third_party/renhdrum), from XB_RENHDRUM_DLL or config.local.json "renhdrum_dll": put beside
+    the exe, which loads it when a controller is first used; None builds the kit without it and controllers rumble through SDL."""
+    p = os.environ.get("XB_RENHDRUM_DLL") or (cfg or {}).get("renhdrum_dll")
+    return pathlib.Path(p) if p and pathlib.Path(p).is_file() else None
 
 
 CXX_FLAGS = ["/std:c++20", "/EHsc", "/permissive-", "/utf-8", "/DNOMINMAX", "/DWIN32_LEAN_AND_MEAN"]   # build_saturn's: for the base's C++ files
@@ -123,6 +138,7 @@ class Kit:
         meta = json.loads(gj.read_text(encoding="utf-8")) if gj.exists() else {}
         self.exe = self.out / (meta.get("exe", "xbox_run") + ".exe")
         self.icon = self.game / meta["icon"] if meta.get("icon") else None
+        self.window_app = bool(meta.get("window_app"))   # started by a double click: no console window, and UTF-8 paths (WINDOW_MANIFEST)
         self.state = json.loads(self.state_path.read_text()) if self.state_path.exists() else {"rounds": [], "failed": {}}
         self.ws = None
         self.kinds = None
@@ -361,7 +377,7 @@ class Kit:
         if not p.exists() or p.read_text(encoding="utf-8") != text:   # rewritten only when changed: else every round compiles and links
             p.write_text(text, encoding="utf-8")
         sdl = build_saturn.sdl3(self.exe, "x64-windows")
-        base = sorted(BASE.glob("*.c")) + sorted(BASE.glob("*.cpp")) + sorted(BASE.glob("third_party/*.cpp"))
+        base = sorted(BASE.glob("*.c")) + sorted(BASE.glob("*.cpp")) + sorted(BASE.glob("third_party/*.cpp")) + [ACH_SRC]
         # native.json: game functions with a native rewrite in the game folder (games/<game>/*.c). Each one's gen/fn_ADDR.c is compiled as fn_ADDR_tx,
         # so its callers reach the game folder's fn_ADDR, which picks the native body or the translated one (a switch of its own)
         # An entry given as {"note": ..., "table": true} is also the target of the call table's row: its thunk xg_ADDR is compiled as xg_ADDR_tx and
@@ -418,6 +434,9 @@ class Kit:
         if DLSS_SRC in stale:   # its own group: the SDK's headers only for it, so the other files' flags do not change
             groups = [(fl, name, [s for s in part if s != DLSS_SRC]) for fl, name, part in groups]
             groups.append((o2f + ([f"/I{dlss / 'include'}", "/DXB_HAVE_DLSS"] if dlss else []), "cl_dlss.rsp", [DLSS_SRC]))
+        if ACH_SRC in stale:
+            groups = [(fl, name, [s for s in part if s != ACH_SRC]) for fl, name, part in groups]
+            groups.append((o2f + [f"/I{ACH_SRC.parent / 'rl_achievements' / d}" for d in ("include", "third_party/cjson", "third_party/rcheevos/include", "third_party/rcheevos/src")], "cl_ach.rsp", [ACH_SRC]))
         if edit_h and (gc := [s for s in stale if s in game_c]):   # the game folder's C includes the edited bodies: their folder only for it
             groups = [(fl, name, [s for s in part if s not in gc]) for fl, name, part in groups]
             groups.append((o2f + [f"/I{edit_d}"], "cl_game.rsp", gc))
@@ -438,6 +457,9 @@ class Kit:
         if self.icon:   # the game's icon (SDL takes the exe's first icon for the window too)
             rcf, res = self.obj / "game_icon.rc", self.obj / "game_icon.res"
             text = f'1 ICON "{self.icon.as_posix()}"\n'
+            if self.window_app:
+                (self.obj / "game.manifest").write_text(WINDOW_MANIFEST, encoding="utf-8", newline="\n")
+                text += '1 24 "game.manifest"\n'
             if not rcf.exists() or rcf.read_text(encoding="utf-8") != text:
                 rcf.write_text(text, encoding="utf-8")
             if not res.exists() or res.stat().st_mtime < max(rcf.stat().st_mtime, self.icon.stat().st_mtime):
@@ -456,11 +478,14 @@ class Kit:
                        encoding="utf-8")
         # The linker's options on the command line: inside the response file cl ignored /link and every option after it (D9002), so no
         # build had the map, the 64 MB stack or /LARGEADDRESSAWARE (MAGNUS, 2026-11-07)
-        rc, log, reason = paths.run_bounded([cl, f"@{rsp}", "/link", f"/MAP:{self.exe.with_suffix('.map')}", "/LARGEADDRESSAWARE", "/STACK:67108864"],
+        rc, log, reason = paths.run_bounded([cl, f"@{rsp}", "/link", f"/MAP:{self.exe.with_suffix('.map')}", "/LARGEADDRESSAWARE", "/STACK:67108864",
+                                             *(["/SUBSYSTEM:WINDOWS", "/ENTRY:mainCRTStartup", "/MANIFEST:NO"] if self.window_app and self.icon else [])],
                                             int(os.environ.get("XB_LINK_SEC", "600")), cwd=self.out, env=env)   # XB_LINK_SEC: a loaded machine links 88,000 objects in over 600 s (MAGNUS at 100% CPU, 2026-11-08)
         if rc != 0 or reason:
             return False, [ln for ln in log.splitlines() if "error" in ln][:20] or log.splitlines()[-15:], len(stale)
         shutil.copy2(sdl / "bin" / "SDL3.dll", self.out / "SDL3.dll")
+        if rh := renhdrum_dll(cfg):
+            shutil.copy2(rh, self.out / "renhdrum.dll")
         if dlss:   # DLSS's own library, found beside the exe by NGX
             shutil.copy2(dlss / "bin" / "nvngx_dlss.dll", self.out / "nvngx_dlss.dll")
         return True, [], len(stale)
@@ -639,6 +664,8 @@ def main():
         ok, errs, n = k.build()
         if ok and a.xma_dll:
             shutil.copy2(a.xma_dll, k.out / "xma_decoder.dll")
+            for lib in (x for n in ("avutil-*.dll", "avcodec-*.dll") for x in pathlib.Path(a.xma_dll).parent.glob(n)):   # what it decodes with, when beside it
+                shutil.copy2(lib, k.out / lib.name)
         print("built" if ok else "build failed", n, "files compiled")
         print("\n".join(errs))
         return 0 if ok else 1

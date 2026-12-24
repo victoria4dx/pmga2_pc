@@ -639,6 +639,7 @@ static void resolve_sig(char kind, u32 fl, u32 src, u32 dst)
 #include "xb_d3d_draw.h"
 #include "xb_d3d_pm.h"     /* pmga2's own entries */
 #include "xb_d3d_cb.h"
+static u32 lib_call(u32 target);   /* below: xb_d3d_gq.h asks it */
 #include "xb_d3d_gq.h"     /* XB_GQ: the Direct3D layer on a thread of its own */
 
 /* A BeginVertices of this thread with no EndVertices: its vertices are written now (829fc210) */

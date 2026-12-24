@@ -18,6 +18,9 @@ static fs::path exe_dir()
     wchar_t path[MAX_PATH];
     DWORD n = GetModuleFileNameW(nullptr, path, MAX_PATH);
     if (n == 0 || n == MAX_PATH) return fs::current_path();
+#ifdef __linux__
+    for (wchar_t *p = path; *p; p++) if (*p == L'\\') *p = L'/'; // base/linux gives Windows' slashes
+#endif
     return fs::path(path).parent_path();
 }
 

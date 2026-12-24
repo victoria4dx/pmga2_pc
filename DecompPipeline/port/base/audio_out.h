@@ -34,6 +34,8 @@ void audio_out_rest(AudioOut *a);                       /* the sound stops here 
 void audio_out_ratio(AudioOut *a, float ratio);         /* plays this many times as fast (a console's tick against the host's) */
 float audio_out_steer(AudioOut *a, u32 queued, u32 target); /* before each put: up to 1 % faster or slower to hold `target` frames queued */
 float audio_out_trim(AudioOut *a);                       /* the steady part of that, learnt (0.01: 1 % fast) */
+u32 audio_out_device(AudioOut *a, const char **name);   /* the channels the device it plays on has (0 unknown) and, if name, the device's name */
+int audio_out_format(AudioOut *a, u32 channels, int is_float); /* what is put from here on has this format; what is queued plays out as it was. 1 done */
 u32 audio_out_device_us(AudioOut *a);                  /* the sound the device itself holds beyond the queue (its buffer), in microseconds */
 u64 audio_out_now_ns(void);                             /* the clock the device's play position is judged against */
 

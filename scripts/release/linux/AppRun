@@ -1,0 +1,3 @@
+#!/bin/sh
+# Starts the game from wherever this folder is: inside the AppImage, or unpacked from it. Its own data goes elsewhere (README.txt)
+exec "$(dirname "$(readlink -f "$0")")/usr/bin/pmga2" "$@"

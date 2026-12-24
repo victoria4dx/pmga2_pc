@@ -1,0 +1,702 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "PAC-MAN and the Ghostly Adventures 2",
+  "repo": "victoria4dx/pmga2_pc",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your copy of PAC-MAN and the Ghostly Adventures 2 for Xbox 360: its disc image (.iso), or a decrypted folder with default.xex.",
+      "role": "game",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "iso"
+          ],
+          "requires": [
+            "key"
+          ]
+        },
+        {
+          "type": "folder"
+        }
+      ],
+      "check": {
+        "ids": [
+          "4E4D086A"
+        ]
+      },
+      "dumps": [
+        {
+          "name": "PAC-MAN and the Ghostly Adventures 2 (Xbox 360)",
+          "size": 7838695424,
+          "crc32": "7ca8e143"
+        }
+      ]
+    },
+    {
+      "id": "key",
+      "label": "The Xbox 360 retail key",
+      "help": "A text file with the key's 32 hexadecimal digits, or a 16-byte file. It opens your disc image and is not kept.",
+      "role": "key",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "txt",
+            "key",
+            "bin"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dlss",
+      "label": "NVIDIA DLSS",
+      "role": "runtime",
+      "shared": "nvidia.dlss",
+      "optional": true,
+      "destination": "nvngx_dlss.dll"
+    }
+  ],
+  "prepare": {
+    "program": [
+      "pmga2.exe",
+      "pmga2_pc-v1.0.0-Linux-x64.AppImage"
+    ],
+    "args": [
+      "--prepare",
+      "--game={input:game}",
+      "--key={input:key}"
+    ],
+    "label": "The game's files from your copy",
+    "done": [
+      "{data}/game/setup.txt",
+      "{data}/game/image.bin"
+    ],
+    "keeps_copy": true
+  },
+  "start": {
+    "program": [
+      "pmga2.exe",
+      "pmga2_pc-v1.0.0-Linux-x64.AppImage"
+    ],
+    "args": [
+      "--no-setup"
+    ]
+  },
+  "config": [
+    {
+      "id": "main",
+      "format": "ini",
+      "file": [
+        {
+          "path": "{data}/settings.txt"
+        }
+      ]
+    }
+  ],
+  "saves": [
+    "{data}/saves",
+    "{data}/settings.txt"
+  ],
+  "folders": {
+    "saves": [
+      {
+        "path": "{data}/saves"
+      }
+    ],
+    "logs": [
+      {
+        "path": "{data}/logs"
+      }
+    ],
+    "game": [
+      {
+        "path": "{data}/game"
+      }
+    ]
+  },
+  "actions": [
+    {
+      "id": "saves",
+      "label": "Open Saves Folder",
+      "open": "saves"
+    },
+    {
+      "id": "logs",
+      "label": "Open Logs Folder",
+      "open": "logs"
+    }
+  ],
+  "exit_codes": {
+    "4": "The game's files are not there. Set the game up again from its page."
+  },
+  "looks": {
+    "graphics": "d3d11"
+  },
+  "system": {
+    "windows": {
+      "version": "10",
+      "graphics": {
+        "d3d11": "11.0"
+      }
+    },
+    "minimum": {
+      "os": "64-bit Windows 10 or 11, or 64-bit Linux from 2022 or later",
+      "gpu": "A Direct3D 11 graphics card, or one with Vulkan 1.4 on Linux (Mesa 25.1 or NVIDIA 575 or later)",
+      "storage": "5 GB"
+    },
+    "notes": "NVIDIA DLSS needs an RTX graphics card and Windows. The Linux version is new and has had little testing.",
+    "linux": {
+      "glibc": "2.35",
+      "graphics": {
+        "vulkan": "1.4"
+      },
+      "minimum": {
+        "cpu_features": [
+          "avx2"
+        ]
+      }
+    }
+  },
+  "settings": [
+    {
+      "id": "window",
+      "label": "Display mode",
+      "group": "Display",
+      "choices": [
+        { "label": "Full screen", "set": { "window": "full" } },
+        { "label": "Window", "set": { "window": "fit" } }
+      ],
+      "defaults": { "window": "full" }
+    },
+    {
+      "id": "fullscreen_mode",
+      "label": "Full screen resolution",
+      "group": "Display",
+      "help": "The game is drawn at this size.",
+      "choices": [
+        { "label": "Your desktop's", "set": { "fullscreen-mode": "desktop" } },
+        { "label": "1280 x 720", "set": { "fullscreen-mode": "1280x720" } },
+        { "label": "1920 x 1080", "set": { "fullscreen-mode": "1920x1080" } },
+        { "label": "2560 x 1440", "set": { "fullscreen-mode": "2560x1440" } },
+        { "label": "3440 x 1440", "set": { "fullscreen-mode": "3440x1440" } },
+        { "label": "3840 x 2160", "set": { "fullscreen-mode": "3840x2160" } }
+      ],
+      "defaults": { "fullscreen-mode": "desktop" },
+      "when": { "window": "full" }
+    },
+    {
+      "id": "aspect",
+      "label": "Aspect ratio",
+      "group": "Display",
+      "help": "A wider shape shows more to the sides.",
+      "choices": [
+        { "label": "Fit the resolution", "set": { "aspect": "fit" } },
+        { "label": "4:3", "set": { "aspect": "4:3" } },
+        { "label": "16:9 (original)", "set": { "aspect": "16:9" } },
+        { "label": "21:9", "set": { "aspect": "21:9" } },
+        { "label": "32:9", "set": { "aspect": "32:9" } }
+      ],
+      "defaults": { "aspect": "fit" }
+    },
+    {
+      "id": "frame_rate",
+      "label": "Frame rate",
+      "group": "Display",
+      "help": "The game's speed stays the same.",
+      "choices": [
+        { "label": "30 (original)", "set": { "frame-rate": "30" } },
+        { "label": "60", "set": { "frame-rate": "60" } },
+        { "label": "120", "set": { "frame-rate": "120" } },
+        { "label": "Unlimited", "set": { "frame-rate": "unlimited" } }
+      ],
+      "defaults": { "frame-rate": "60" }
+    },
+    {
+      "id": "even_step",
+      "label": "Even game step",
+      "group": "Display",
+      "help": "Steadier motion at the unlimited rate.",
+      "choices": [
+        { "label": "Off", "set": { "even-step": "off" } },
+        { "label": "On", "set": { "even-step": "on" } }
+      ],
+      "defaults": { "even-step": "on" },
+      "when": { "frame-rate": "unlimited" },
+      "advanced": true
+    },
+    {
+      "id": "vsync",
+      "label": "Vertical sync",
+      "group": "Display",
+      "choices": [
+        { "label": "Off", "set": { "vsync": "off" } },
+        { "label": "On", "set": { "vsync": "on" } }
+      ],
+      "defaults": { "vsync": "off" }
+    },
+    {
+      "id": "fps_counter",
+      "label": "Frame rate counter",
+      "group": "Display",
+      "choices": [
+        { "label": "Off", "set": { "fps-counter": "off" } },
+        { "label": "On", "set": { "fps-counter": "on" } }
+      ],
+      "defaults": { "fps-counter": "off" }
+    },
+    {
+      "id": "field_of_view",
+      "label": "Field of view",
+      "group": "Graphics",
+      "choices": [
+        { "label": "80%", "set": { "field-of-view": "80" } },
+        { "label": "90%", "set": { "field-of-view": "90" } },
+        { "label": "100% (original)", "set": { "field-of-view": "100" } },
+        { "label": "110%", "set": { "field-of-view": "110" } },
+        { "label": "120%", "set": { "field-of-view": "120" } },
+        { "label": "130%", "set": { "field-of-view": "130" } },
+        { "label": "140%", "set": { "field-of-view": "140" } },
+        { "label": "150%", "set": { "field-of-view": "150" } }
+      ],
+      "defaults": { "field-of-view": "100" }
+    },
+    {
+      "id": "dlss",
+      "label": "NVIDIA DLSS",
+      "group": "Graphics",
+      "help": "Needs an RTX graphics card and nvngx_dlss.dll.",
+      "choices": [
+        { "label": "Off", "set": { "dlss": "off" } },
+        { "label": "DLAA (full resolution)", "set": { "dlss": "dlaa" } },
+        { "label": "Quality", "set": { "dlss": "quality" } },
+        { "label": "Balanced", "set": { "dlss": "balanced" } },
+        { "label": "Performance", "set": { "dlss": "performance" } },
+        { "label": "Ultra performance", "set": { "dlss": "ultra" } }
+      ],
+      "defaults": { "dlss": "off" }
+    },
+    {
+      "id": "msaa",
+      "label": "MSAA",
+      "group": "Graphics",
+      "help": "Smooth edges, the sharpest way.",
+      "choices": [
+        { "label": "Off", "set": { "msaa": "off" } },
+        { "label": "2x", "set": { "msaa": "2x" } },
+        { "label": "4x", "set": { "msaa": "4x" } },
+        { "label": "8x", "set": { "msaa": "8x" } }
+      ],
+      "defaults": { "msaa": "off" }
+    },
+    {
+      "id": "fxaa",
+      "label": "FXAA",
+      "group": "Graphics",
+      "help": "The game's own edge smoothing.",
+      "choices": [
+        { "label": "Off", "set": { "fxaa": "off" } },
+        { "label": "On", "set": { "fxaa": "on" } }
+      ],
+      "defaults": { "fxaa": "on" }
+    },
+    {
+      "id": "shadow_quality",
+      "label": "Shadow quality",
+      "group": "Graphics",
+      "choices": [
+        { "label": "Original", "set": { "shadow-quality": "original" } },
+        { "label": "High (2x)", "set": { "shadow-quality": "high" } },
+        { "label": "Very high (4x)", "set": { "shadow-quality": "very-high" } }
+      ],
+      "defaults": { "shadow-quality": "original" }
+    },
+    {
+      "id": "shadow_softness",
+      "label": "Shadow softness",
+      "group": "Graphics",
+      "choices": [
+        { "label": "Original", "set": { "shadow-softness": "original" } },
+        { "label": "Softer (1.5x)", "set": { "shadow-softness": "softer" } },
+        { "label": "Soft (2x)", "set": { "shadow-softness": "soft" } },
+        { "label": "Very soft (3x)", "set": { "shadow-softness": "very-soft" } }
+      ],
+      "defaults": { "shadow-softness": "original" },
+      "advanced": true
+    },
+    {
+      "id": "bloom",
+      "label": "Bloom",
+      "group": "Graphics",
+      "choices": [
+        { "label": "Off", "set": { "bloom": "off" } },
+        { "label": "On", "set": { "bloom": "on" } }
+      ],
+      "defaults": { "bloom": "on" }
+    },
+    {
+      "id": "bloom_strength",
+      "label": "Bloom strength",
+      "group": "Graphics",
+      "choices": [
+        { "label": "25%", "set": { "bloom-strength": "25" } },
+        { "label": "50%", "set": { "bloom-strength": "50" } },
+        { "label": "75%", "set": { "bloom-strength": "75" } },
+        { "label": "100% (original)", "set": { "bloom-strength": "100" } }
+      ],
+      "defaults": { "bloom-strength": "100" },
+      "when": { "bloom": "on" },
+      "advanced": true
+    },
+    {
+      "id": "depth_of_field",
+      "label": "Depth of field",
+      "group": "Graphics",
+      "choices": [
+        { "label": "Off", "set": { "depth-of-field": "off" } },
+        { "label": "On", "set": { "depth-of-field": "on" } }
+      ],
+      "defaults": { "depth-of-field": "on" }
+    },
+    {
+      "id": "hud",
+      "label": "Show the HUD",
+      "group": "Graphics",
+      "help": "Hearts, lives, score and pellets.",
+      "choices": [
+        { "label": "Off", "set": { "hud": "off" } },
+        { "label": "On", "set": { "hud": "on" } }
+      ],
+      "defaults": { "hud": "on" }
+    },
+    {
+      "id": "hud_layout",
+      "label": "HUD layout",
+      "group": "Graphics",
+      "choices": [
+        { "label": "Centred 16:9 (original)", "set": { "hud-layout": "centred" } },
+        { "label": "At the screen's edges", "set": { "hud-layout": "edges" } }
+      ],
+      "defaults": { "hud-layout": "centred" },
+      "when": { "hud": "on" },
+      "advanced": true
+    },
+    {
+      "id": "precompile_shaders",
+      "label": "Prepare shaders before playing",
+      "group": "Graphics",
+      "help": "None are made during play, so none can cause a stutter.",
+      "choices": [
+        { "label": "Off", "set": { "precompile-shaders": "off" } },
+        { "label": "On", "set": { "precompile-shaders": "on" } }
+      ],
+      "defaults": { "precompile-shaders": "on" },
+      "advanced": true
+    },
+    {
+      "id": "hdr",
+      "label": "HDR output",
+      "group": "HDR",
+      "help": "Needs HDR on for the display in Windows.",
+      "choices": [
+        { "label": "Off", "set": { "hdr": "off" } },
+        { "label": "On", "set": { "hdr": "on" } }
+      ],
+      "defaults": { "hdr": "off" }
+    },
+    {
+      "id": "hdr_peak_nits",
+      "label": "Peak brightness (nits)",
+      "group": "HDR",
+      "help": "The brightest your display can show.",
+      "slider": {
+        "key": "hdr-peak-nits",
+        "min": 100,
+        "max": 10000,
+        "step": 10,
+        "format": "%d"
+      },
+      "defaults": { "hdr-peak-nits": "1000" },
+      "when": { "hdr": "on" }
+    },
+    {
+      "id": "hdr_paper_white",
+      "label": "Paper white (nits)",
+      "group": "HDR",
+      "help": "How bright menus and mid-tones are.",
+      "slider": {
+        "key": "hdr-paper-white",
+        "min": 80,
+        "max": 500,
+        "step": 1,
+        "format": "%d"
+      },
+      "defaults": { "hdr-paper-white": "200" },
+      "when": { "hdr": "on" }
+    },
+    {
+      "id": "stereo",
+      "label": "3D output",
+      "group": "3D",
+      "help": "Side by side and over and under are for 3D televisions.",
+      "choices": [
+        { "label": "Off", "set": { "stereo": "off" } },
+        { "label": "Side by side", "set": { "stereo": "sbs" } },
+        { "label": "Over and under", "set": { "stereo": "ou" } },
+        { "label": "Leia SR display", "set": { "stereo": "leia" } }
+      ],
+      "defaults": { "stereo": "off" }
+    },
+    {
+      "id": "stereo_strength",
+      "label": "Strength (%)",
+      "group": "3D",
+      "help": "How much everything stands out. In the game: Ctrl + Left, Right.",
+      "slider": {
+        "key": "stereo-strength",
+        "min": 0,
+        "max": 100,
+        "step": 1,
+        "format": "%d"
+      },
+      "defaults": { "stereo-strength": "50" }
+    },
+    {
+      "id": "stereo_depth",
+      "label": "Depth (%)",
+      "group": "3D",
+      "help": "How far back the background goes. In the game: Ctrl + Up, Down.",
+      "slider": {
+        "key": "stereo-depth",
+        "min": 0,
+        "max": 100,
+        "step": 1,
+        "format": "%d"
+      },
+      "defaults": { "stereo-depth": "50" }
+    },
+    {
+      "id": "stereo_auto_convergence",
+      "label": "Automatic convergence",
+      "group": "3D",
+      "help": "Keeps the main subject at the screen as the camera moves.",
+      "choices": [
+        { "label": "Off", "set": { "stereo-auto-convergence": "off" } },
+        { "label": "On", "set": { "stereo-auto-convergence": "on" } }
+      ],
+      "defaults": { "stereo-auto-convergence": "off" }
+    },
+    {
+      "id": "stereo_convergence",
+      "label": "Convergence",
+      "group": "3D",
+      "help": "How far away the screen is. In the game: Alt + Up, Down.",
+      "slider": {
+        "key": "stereo-convergence",
+        "min": 0,
+        "max": 100,
+        "step": 1,
+        "format": "%d"
+      },
+      "defaults": { "stereo-convergence": "50" }
+    },
+    {
+      "id": "stereo_hud_depth",
+      "label": "HUD distance (%)",
+      "group": "3D",
+      "help": "How far it floats before the screen. In the game: Alt + Left, Right.",
+      "slider": {
+        "key": "stereo-hud-depth",
+        "min": 0,
+        "max": 100,
+        "step": 1,
+        "format": "%d"
+      },
+      "defaults": { "stereo-hud-depth": "0" }
+    },
+    {
+      "id": "stereo_act",
+      "label": "Anti-ghosting",
+      "group": "3D",
+      "help": "Leia SR displays only.",
+      "choices": [
+        { "label": "As the display has it", "set": { "stereo-act": "auto" } },
+        { "label": "Off", "set": { "stereo-act": "off" } },
+        { "label": "Static", "set": { "stereo-act": "static" } },
+        { "label": "Dynamic", "set": { "stereo-act": "dynamic" } }
+      ],
+      "defaults": { "stereo-act": "auto" },
+      "when": { "stereo": "leia" }
+    },
+    {
+      "id": "stereo_contrast",
+      "label": "Contrast",
+      "group": "3D",
+      "help": "Leia SR displays only. Less gives anti-ghosting more room.",
+      "choices": [
+        { "label": "50%", "set": { "stereo-contrast": "50" } },
+        { "label": "55%", "set": { "stereo-contrast": "55" } },
+        { "label": "60%", "set": { "stereo-contrast": "60" } },
+        { "label": "65%", "set": { "stereo-contrast": "65" } },
+        { "label": "70%", "set": { "stereo-contrast": "70" } },
+        { "label": "75%", "set": { "stereo-contrast": "75" } },
+        { "label": "80%", "set": { "stereo-contrast": "80" } },
+        { "label": "85%", "set": { "stereo-contrast": "85" } },
+        { "label": "90%", "set": { "stereo-contrast": "90" } },
+        { "label": "95%", "set": { "stereo-contrast": "95" } },
+        { "label": "100% (the display's own)", "set": { "stereo-contrast": "100" } }
+      ],
+      "defaults": { "stereo-contrast": "100" },
+      "when": { "stereo": "leia" }
+    },
+    {
+      "id": "volume",
+      "label": "Volume (%)",
+      "group": "Sound",
+      "slider": {
+        "key": "volume",
+        "min": 0,
+        "max": 100,
+        "step": 1,
+        "format": "%d"
+      },
+      "defaults": { "volume": "100" }
+    },
+    {
+      "id": "speakers",
+      "label": "Speakers",
+      "group": "Sound",
+      "help": "Automatic asks the sound device.",
+      "choices": [
+        { "label": "Automatic", "set": { "speakers": "auto" } },
+        { "label": "Stereo", "set": { "speakers": "stereo" } },
+        { "label": "Four speakers", "set": { "speakers": "quad" } },
+        { "label": "5.1", "set": { "speakers": "5.1" } },
+        { "label": "7.1", "set": { "speakers": "7.1" } }
+      ],
+      "defaults": { "speakers": "auto" }
+    },
+    {
+      "id": "surround_mix",
+      "label": "Fuller surround mix",
+      "group": "Sound",
+      "help": "With four speakers or more.",
+      "choices": [
+        { "label": "Off", "set": { "surround-mix": "off" } },
+        { "label": "On", "set": { "surround-mix": "on" } }
+      ],
+      "defaults": { "surround-mix": "on" },
+      "advanced": true
+    },
+    {
+      "id": "subwoofer",
+      "label": "Subwoofer level",
+      "group": "Sound",
+      "help": "With 5.1 or 7.1 speakers.",
+      "choices": [
+        { "label": "Off", "set": { "subwoofer": "off" } },
+        { "label": "Low", "set": { "subwoofer": "low" } },
+        { "label": "Normal", "set": { "subwoofer": "normal" } },
+        { "label": "High", "set": { "subwoofer": "high" } }
+      ],
+      "defaults": { "subwoofer": "normal" }
+    },
+    {
+      "id": "mute_unfocused",
+      "label": "Mute in the background",
+      "group": "Sound",
+      "choices": [
+        { "label": "Off", "set": { "mute-unfocused": "off" } },
+        { "label": "On", "set": { "mute-unfocused": "on" } }
+      ],
+      "defaults": { "mute-unfocused": "off" }
+    },
+    {
+      "id": "rumble",
+      "label": "Vibration",
+      "group": "Controller",
+      "choices": [
+        { "label": "Off", "set": { "rumble": "off" } },
+        { "label": "On", "set": { "rumble": "on" } }
+      ],
+      "defaults": { "rumble": "on" }
+    },
+    {
+      "id": "vibration_strength",
+      "label": "Vibration strength",
+      "group": "Controller",
+      "choices": [
+        { "label": "25%", "set": { "vibration-strength": "25" } },
+        { "label": "50%", "set": { "vibration-strength": "50" } },
+        { "label": "75%", "set": { "vibration-strength": "75" } },
+        { "label": "100%", "set": { "vibration-strength": "100" } },
+        { "label": "150%", "set": { "vibration-strength": "150" } }
+      ],
+      "defaults": { "vibration-strength": "100" },
+      "when": { "rumble": "on" }
+    },
+    {
+      "id": "haptic_events",
+      "label": "Feel hits, shots and landings",
+      "group": "Controller",
+      "choices": [
+        { "label": "Off", "set": { "haptic-events": "off" } },
+        { "label": "On", "set": { "haptic-events": "on" } }
+      ],
+      "defaults": { "haptic-events": "on" },
+      "when": { "rumble": "on" },
+      "advanced": true
+    },
+    {
+      "id": "hd_haptics",
+      "label": "HD rumble",
+      "group": "Controller",
+      "help": "DualSense, Flydigi Apex 5 and Switch Pro.",
+      "choices": [
+        { "label": "Off", "set": { "hd-haptics": "off" } },
+        { "label": "On", "set": { "hd-haptics": "on" } }
+      ],
+      "defaults": { "hd-haptics": "on" },
+      "when": { "rumble": "on" }
+    },
+    {
+      "id": "trigger_effects",
+      "label": "Trigger effects",
+      "group": "Controller",
+      "help": "Resistance and vibration in the triggers.",
+      "choices": [
+        { "label": "Off", "set": { "trigger-effects": "off" } },
+        { "label": "Light", "set": { "trigger-effects": "light" } },
+        { "label": "Medium", "set": { "trigger-effects": "medium" } },
+        { "label": "Strong", "set": { "trigger-effects": "strong" } },
+        { "label": "Full", "set": { "trigger-effects": "full" } }
+      ],
+      "defaults": { "trigger-effects": "full" },
+      "when": { "rumble": "on" }
+    },
+    {
+      "id": "trigger_shoot",
+      "label": "Shoot with the triggers",
+      "group": "Controller",
+      "help": "In the flying levels.",
+      "choices": [
+        { "label": "Off", "set": { "trigger-shoot": "off" } },
+        { "label": "On", "set": { "trigger-shoot": "on" } }
+      ],
+      "defaults": { "trigger-shoot": "on" }
+    }
+  ],
+  "groups": [
+    {
+      "id": "HDR",
+      "advanced": true
+    },
+    {
+      "id": "3D",
+      "advanced": true
+    }
+  ]
+}

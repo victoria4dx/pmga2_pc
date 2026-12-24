@@ -1,0 +1,16 @@
+Libraries included with this program and their licences
+
+usr/lib/libSDL3.so.0              Simple DirectMedia Layer 3, zlib licence: SDL3.txt
+usr/lib/libdxvk_*.so.0            DXVK 3.1.1, zlib licence: DXVK.txt
+usr/bin/libavcodec.so.62,         FFmpeg 8.1.1, GNU LGPL 2.1 or later: FFmpeg_LGPLv2.1.txt
+usr/bin/libavutil.so.60           Built from FFmpeg's unchanged source with only the XMA and WMA Pro decoders and no GPL parts
+                                  (FFmpeg_build.txt says how). The source is in the file with "ffmpeg-source" in its name, beside this
+                                  download at https://github.com/victoria4dx/pmga2_pc/releases. You may replace both files with your
+                                  own build of FFmpeg 8 that has the same names: unpack the AppImage with --appimage-extract, change
+                                  them, and start AppRun.
+usr/bin/xma_decoder.so            this project's sound decoder; it loads the two FFmpeg files above
+usr/lib/libiconv.so.2             this project's: hands SDL's text conversion to the system's C library
+
+The C++ library (libc++, libc++abi, libunwind) is built into usr/bin/pmga2: LLVM.txt.
+The first part of the AppImage is the AppImage project's type 2 runtime, MIT licence: https://github.com/AppImage/type2-runtime.
+Parts of other projects built into usr/bin/pmga2: licences in pmga2.txt.

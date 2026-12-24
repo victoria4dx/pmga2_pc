@@ -334,26 +334,34 @@ static float hud_edge_shift(float lo, float hi, float k)
 
 /* 1 if the piece being drawn belongs to a UI template pinned to a point in the world (xb_game.h XB_HUD_WORLD, name starts comma apart: the
  * crosshairs): its place is the world's, so the edges layout must not move it nor the canvas clip it. XB_HUD_PINNED=0: as any other piece */
+static int hud_template_in(const char *n)   /* the template's name starts with one of these: that one's length, else 0 */
+{
+#ifdef XB_HUD_NODE_TEMPLATE
+    u32 node = xb_d3d_hud_arg(0), owner, i;
+    if (!node || (owner = rd32(node + XB_HUD_NODE_TEMPLATE)) < 0x10000u) return 0;
+    while (*n) {
+        for (i = 0; n[i] && n[i] != ',' && rd8(owner + XB_HUD_OWNER_NAME + i) == (u8)n[i]; i++) {}
+        if (!n[i] || n[i] == ',') return (int)i;
+        while (*n && *n != ',') n++;
+        if (*n) n++;
+    }
+#else
+    (void)n;
+#endif
+    return 0;
+}
 static int hud_world_pinned(void)
 {
 #ifdef XB_HUD_WORLD
     static int on = -1;
     static unsigned said;
-    const char *n = XB_HUD_WORLD;
-    u32 node, owner, i;
     if (on < 0) on = !(getenv("XB_HUD_PINNED") && getenv("XB_HUD_PINNED")[0] == '0');
-    if (!on || !(node = xb_d3d_hud_arg(0)) || (owner = rd32(node + XB_HUD_NODE_TEMPLATE)) < 0x10000u) return 0;
-    while (*n) {
-        for (i = 0; n[i] && n[i] != ',' && rd8(owner + XB_HUD_OWNER_NAME + i) == (u8)n[i]; i++) {}
-        if (!n[i] || n[i] == ',') {
-            if (!said++) port_log("d3d HUD: a piece pinned to the world (%.*s) stays at its point, not moved or clipped (XB_HUD_PINNED=0: not)\n", (int)i, n);
-            return 1;
-        }
-        while (*n && *n != ',') n++;
-        if (*n) n++;
-    }
-#endif
+    if (!on || !hud_template_in(XB_HUD_WORLD)) return 0;
+    if (!said++) port_log("d3d HUD: a piece pinned to the world (one of %s) stays at its point, not moved or clipped (XB_HUD_PINNED=0: not)\n", XB_HUD_WORLD);
+    return 1;
+#else
     return 0;
+#endif
 }
 
 static int hud_fit_on(void)
@@ -391,15 +399,36 @@ static int hud_fx_piece(void)
 #endif
 }
 
+#ifdef XB_HUD_VS
+/* a HUD piece's extent (clip units over w) from its vertices and the camera's constants; 0 when it has none or is behind the camera */
+static int hud_extent(unsigned nrows, unsigned nattr, const float *vdata, float lo[2], float hi[2])
+{
+    const float *c = s_const[0], fx = c[XB_HUD_FIXED];
+    unsigned r, j;
+    lo[0] = lo[1] = 1e30f, hi[0] = hi[1] = -1e30f;
+    if (nattr <= XB_HUD_POS_ATTR) return 0;
+    for (r = 0; r < nrows; r++) {
+        const float *p = vdata + (size_t)r * nattr * 4u + XB_HUD_POS_ATTR * 4u;
+        float x = p[0] * fx, y = p[1] * fx, z = p[2] * fx, o[4];
+        for (j = 0; j < 4; j++) o[j] = x * c[4 * XB_HUD_MAT + j] + y * c[4 * (XB_HUD_MAT + 1) + j] + z * c[4 * (XB_HUD_MAT + 2) + j] + c[4 * (XB_HUD_MAT + 3) + j];
+        if (o[3] <= 1e-6f) return 0;
+        o[0] /= o[3], o[1] /= o[3];
+        for (j = 0; j < 2; j++) {
+            if (o[j] < lo[j]) lo[j] = o[j];
+            if (o[j] > hi[j]) hi[j] = o[j];
+        }
+    }
+    return nrows != 0;
+}
+#endif
+
 static void hud_fit(unsigned nrows, unsigned nattr, const float *vdata)
 {
     s_hud[0] = s_hud[1] = s_hud[2] = s_hud[3] = 0.0f, s_hud_clip = 0;
 #ifdef XB_HUD_VS
     {
-        float kx = s_view[2], ky = s_view[3], lo[2] = {1e30f, 1e30f}, hi[2] = {-1e30f, -1e30f}, ax = 1, bx = 0, ay = 1, by = 0;
-        const float *c = s_const[0], fx = c[XB_HUD_FIXED];
+        float kx = s_view[2], ky = s_view[3], lo[2], hi[2], ax = 1, bx = 0, ay = 1, by = 0;
         const XbHostTex *t0 = s_tex[0];
-        unsigned r;
         int plain, sx, sy, fx_piece = hud_fx_piece(), piece = s_vs_addr == XB_HUD_VS || fx_piece;
         if (piece && hud_hidden_piece()) { s_hud_hide = 1; return; }
         {   /* XB_HUD_LOG / "hudlog": that frame's draws after its first HUD piece made with another vertex shader (the HUD's particles) */
@@ -413,20 +442,8 @@ static void hud_fit(unsigned nrows, unsigned nattr, const float *vdata)
                          xb_d3d_hud_arg(1), xb_d3d_hud_arg(0), st);
             }
         }
-        if (!piece || !hud_fit_on() || (kx >= 0.999f && ky >= 0.999f) || !s_target[0] || s_target[0]->w != s_tgt_w || nattr <= XB_HUD_POS_ATTR) return;
-        for (r = 0; r < nrows; r++) {
-            const float *p = vdata + (size_t)r * nattr * 4u + XB_HUD_POS_ATTR * 4u;
-            float x = p[0] * fx, y = p[1] * fx, z = p[2] * fx, o[4];
-            unsigned j;
-            for (j = 0; j < 4; j++) o[j] = x * c[4 * XB_HUD_MAT + j] + y * c[4 * (XB_HUD_MAT + 1) + j] + z * c[4 * (XB_HUD_MAT + 2) + j] + c[4 * (XB_HUD_MAT + 3) + j];
-            if (o[3] <= 1e-6f) return;   /* behind the camera: not a HUD piece */
-            o[0] /= o[3], o[1] /= o[3];
-            for (j = 0; j < 2; j++) {
-                if (o[j] < lo[j]) lo[j] = o[j];
-                if (o[j] > hi[j]) hi[j] = o[j];
-            }
-        }
-        if (!nrows || hud_world_pinned()) return;
+        if (!piece || !hud_fit_on() || (kx >= 0.999f && ky >= 0.999f) || !s_target[0] || s_target[0]->w != s_tgt_w) return;
+        if (!hud_extent(nrows, nattr, vdata, lo, hi) || hud_world_pinned()) return;
         plain = !fx_piece && (!t0 || (t0->w <= 8 && t0->h <= 8));
         /* a plain piece on the canvas reaching its edge: stretched to the frame's edge */
         /* The edges layout: a plain piece reaching one side edge of the canvas but not covering its height, its middle in an outer third, is a
@@ -564,7 +581,7 @@ static void kit_regs(u32 kb[64], const XbShader *psd)
     for (i = 0; i < 16; i++)
         if (s_tex[i]) g[i >> 3] |= (xb_tex_gamma[i] & 15u) << ((i & 7u) * 4u);
     for (i = 0; i < 4; i++) k[20 + i] = s_hud[i];   /* xb_hud (hud_fit) */
-    k[56] = s_st_shift, k[57] = s_st_conv;   /* xb_eye: 3D output's shift for this eye and the convergence distance (xb_gpu_stereo.h) */
+    k[56] = s_st_shift, k[57] = s_st_piece ? 0.0f : s_st_conv;   /* xb_eye: 3D output's shift for this eye and the convergence distance (xb_gpu_stereo.h) */
     {   /* xb_tsc: a shadow pass's maps, the host texels per texel of its filter's grid (shadow_grid); 0 leaves the host's texels */
         float f = shadow_grid(psd);
         for (i = 0; f > 0.0f && i < 16; i++)
@@ -622,7 +639,7 @@ static int draw_bind(int legacy, HostShader *vs, HostShader *ps, const XbShader 
         xb_gpu_filter_reset();
         for (i = 0; i < 2; i++) cb_fill(s_cb[i], s_const[i], 256u * 16u);
     } else {
-        ring_room(2u * 256u * 16u + 256u);   /* XB_CB_RING: this draw's blocks fit before any is written */
+        ring_room(RING_DRAW);   /* XB_CB_RING: this draw's blocks fit before any is written */
         for (i = 0; i < 2; i++) {
             if (gpu_const_fast() && ((const_peek() && !s_const_dirty[i]) || !InterlockedExchange(&s_const_dirty[i], 0))) {   /* unchanged since its last upload: the buffer holds it */
                 if (gpu_const_check()) {

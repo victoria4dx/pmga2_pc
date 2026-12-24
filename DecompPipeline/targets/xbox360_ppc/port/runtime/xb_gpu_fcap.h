@@ -85,6 +85,7 @@ static void fcap_tex_stats(XbHostTex *t, unsigned long long *hash, double mean[4
     rowbytes = bc ? (d.Width + 3) / 4 * bc : d.Format == DXGI_FORMAT_R16G16B16A16_FLOAT ? d.Width * 8 : d.Width * 4;
     d.MipLevels = 1, d.ArraySize = 1, d.Usage = D3D11_USAGE_STAGING, d.BindFlags = 0, d.CPUAccessFlags = D3D11_CPU_ACCESS_READ, d.MiscFlags = 0;
     if (FAILED(ID3D11Device_CreateTexture2D(s_dev, &d, 0, &st))) return;
+    er_join("a readback");
     ID3D11DeviceContext_CopySubresourceRegion(s_ctx, (ID3D11Resource *)st, 0, 0, 0, 0, (ID3D11Resource *)t->tex, 0, 0);
     if (SUCCEEDED(ID3D11DeviceContext_Map(s_ctx, (ID3D11Resource *)st, 0, D3D11_MAP_READ, 0, &m))) {
         if (rowbytes > m.RowPitch) rowbytes = m.RowPitch;

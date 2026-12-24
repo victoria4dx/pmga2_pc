@@ -25,6 +25,7 @@
 #include "host_internal.hpp"
 #include "host_place.h"
 #include "save_state.h"
+#include "settings_pages.h"
 
 namespace {
 
@@ -109,6 +110,9 @@ void place_window(bool restore = false)
     chrome_size(hwnd, &cw, &ch);
     int x, y;
     place_origin(work_area(hwnd), w + cw, h + ch, &x, &y);
+#ifdef __linux__
+    hwnd = nullptr; // SDL places it
+#endif
     if (hwnd) SetWindowPos(hwnd, nullptr, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
     else SDL_SetWindowPosition(g_window, x, y);
     SDL_SyncWindow(g_window);
@@ -218,11 +222,11 @@ void window_set_fullscreen(bool on)
     settings_set("window", window_setting());
 }
 
-void window_set_scale(int n)
+void window_set_scale(int n, int w, int h)
 {
-    g_fit = n == 0;
+    g_fit = n == 0 && !w;
     g_scale = n;
-    g_win_w = g_win_h = 0;
+    g_win_w = w, g_win_h = h;
     if (g_windowed) {
         place_window(true); // a size picked: a maximised window is restored to it
         settings_set("window", window_setting());
@@ -279,7 +283,8 @@ extern "C" int host_window_open(const char *title, unsigned *w, unsigned *h, int
 {
     host_app_identity(title); // the game's name for the taskbar and the window class (host_app_name.cpp)
     // the gamepad keeps working while another window has the focus (a launcher, a second screen); SDL reads it released
-    SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, input_live() ? "1" : "0");
+    // Not under RecompLauncher, whose own overlay uses the controller while it is over the game
+    SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, input_live() && !GetEnvironmentVariableW(L"RECOMPLAUNCHER", nullptr, 0) ? "1" : "0");
     // a run that plays by itself (runtime/gfx/gfx_live.c) never takes the focus from what the user is doing
     const bool take_focus = input_live() != 0;
     SDL_SetHint(SDL_HINT_WINDOW_ACTIVATE_WHEN_SHOWN, take_focus ? "1" : "0");
@@ -293,7 +298,12 @@ extern "C" int host_window_open(const char *title, unsigned *w, unsigned *h, int
     int first_w = 0, first_h = 0;
     client_size(work_area(nullptr), 0, 0, &first_w, &first_h);
     g_title = title;
-    g_window = SDL_CreateWindow(title, first_w, first_h, SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_RESIZABLE |
+#ifdef __linux__
+    constexpr SDL_WindowFlags kDraws = SDL_WINDOW_VULKAN;
+#else
+    constexpr SDL_WindowFlags kDraws = 0;
+#endif
+    g_window = SDL_CreateWindow(title, first_w, first_h, SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_RESIZABLE | kDraws |
                                                              (g_windowed ? 0 : SDL_WINDOW_FULLSCREEN) |
                                                              (take_focus ? 0 : SDL_WINDOW_NOT_FOCUSABLE));
     if (!g_window) {
@@ -328,7 +338,11 @@ extern "C" int host_window_open(const char *title, unsigned *w, unsigned *h, int
 extern "C" void *host_window_hwnd(void)
 {
     if (!g_window) return nullptr;
+#ifdef __linux__
+    return g_window; // DXVK native's window handle is SDL's window
+#else
     return SDL_GetPointerProperty(SDL_GetWindowProperties(g_window), SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr);
+#endif
 }
 
 // Once a second: frames shown and the game's own ticks (vertical blanks run) a second, to the menu bar (host_counter.cpp).
@@ -410,6 +424,7 @@ extern "C" void gfx_pump(void)
         gfx_unlock();
     }
     host::mouse_capture_sync(); /* the game turns mouse steer on and off between pumps */
+    port_settings_pump(); /* a change made in the game's own settings menu (settings_pages.cpp) */
     host::fullscreen_pump(SDL_GetWindowID(g_window)); /* --window-toggle (host_fullscreen.cpp) */
     if (g_paused) {
         gfx_lock();

@@ -1,5 +1,5 @@
 /* Between input.c (players, script, keyboard, the pads the game reads) and input_device.c (the host's gamepads and
- * joysticks: opening, dropping, rumble, which modern buttons they have). Base-internal. */
+ * joysticks: opening, dropping, which modern buttons they have). Base-internal. */
 #ifndef PORT_INPUT_PRIV_H
 #define PORT_INPUT_PRIV_H
 #include <SDL3/SDL.h>

@@ -75,7 +75,12 @@ static __declspec(noinline) unsigned long long data_hash_avx2(u32 a, size_t n)
     return hash_fold((unsigned long long)n * 0x9e3779b97f4a7c15ull, l, 8, p, i, w);
 }
 
-static __declspec(noinline) unsigned long long data_hash_avx512(u32 a, size_t n)   /* the same, 128 bytes a step */
+#ifdef XB_NO_AVX512   /* clang (base/linux): a function that uses AVX-512 says so, and one that only may (xb_d3d_fast.h, xb_d3d_gq.h) stays at AVX2 */
+#define XB_AVX512_FN __attribute__((target("avx512f,avx512bw")))
+#else
+#define XB_AVX512_FN
+#endif
+static __declspec(noinline) XB_AVX512_FN unsigned long long data_hash_avx512(u32 a, size_t n)   /* the same, 128 bytes a step */
 {
     const unsigned char *p = tc_base + a;
     size_t w = n / 8, i = 0;

@@ -52,6 +52,7 @@ static u32 idx_span_wide(const u8 *p, u32 n, u32 wide, __m128i *pmn, __m128i *pm
     int s;
     if (on < 0) { const char *e = getenv("XB_IDX_WIDE"); on = !(e && e[0] == '0' && !e[1]); }
     if (!on || n < 1024u || (s = host_simd()) == 0) return 0;   /* below 1024 indices its set-up costs what it saves (standalone, 9950X3D) */
+#ifndef XB_NO_AVX512
     if (s == 2 && n >= (wide ? 16u : 32u)) {
         const __m512i sw = _mm512_broadcast_i32x4(wide ? _mm_setr_epi8(3, 2, 1, 0, 7, 6, 5, 4, 11, 10, 9, 8, 15, 14, 13, 12)
                                                        : _mm_setr_epi8(1, 0, 3, 2, 5, 4, 7, 6, 9, 8, 11, 10, 13, 12, 15, 14));
@@ -66,7 +67,9 @@ static u32 idx_span_wide(const u8 *p, u32 n, u32 wide, __m128i *pmn, __m128i *pm
         a = _mm512_castsi512_si256(mx), b = _mm512_extracti64x4_epi64(mx, 1), a = wide ? _mm256_max_epu32(a, b) : _mm256_max_epu16(a, b);
         *pmx = wide ? _mm_max_epu32(_mm256_castsi256_si128(a), _mm256_extracti128_si256(a, 1)) : _mm_max_epu16(_mm256_castsi256_si128(a), _mm256_extracti128_si256(a, 1));
         _mm256_zeroupper();
-    } else if (s >= 1 && n >= (wide ? 8u : 16u)) {
+    } else
+#endif
+    if (s >= 1 && n >= (wide ? 8u : 16u)) {
         const __m256i sw = _mm256_broadcastsi128_si256(wide ? _mm_setr_epi8(3, 2, 1, 0, 7, 6, 5, 4, 11, 10, 9, 8, 15, 14, 13, 12)
                                                               : _mm_setr_epi8(1, 0, 3, 2, 5, 4, 7, 6, 9, 8, 11, 10, 13, 12, 15, 14));
         __m256i mn = _mm256_set1_epi32(-1), mx = _mm256_setzero_si256();

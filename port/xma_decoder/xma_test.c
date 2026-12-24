@@ -2,7 +2,8 @@
  *   1. through xma_decoder.dll beside this exe, as the kit drives it: a window of up to 4 packets, frame by frame (xb_xma_hw.c's loop);
  *   2. through FFmpeg's own XMA2 decoder ("xma2", whole packets, XMA2WAVEFORMATEX extradata), drained at the end.
  * It prints the frames each made, the offset that lines them up best, and the largest and mean difference there (16-bit scale), and writes the
- * first way's samples to OUT.wav when given. Built by build.py beside the DLL; FFmpeg's DLLs found as the DLL finds them (FFMPEG_DIR) */
+ * first way's samples to OUT.wav when given. Built by build.py beside the DLL; FFmpeg's DLLs found in
+ * XMA_DECODER_FFMPEG, the build's FFMPEG_DIR or the current folder */
 #define _CRT_SECURE_NO_WARNINGS
 #include <windows.h>
 #include <math.h>
@@ -88,6 +89,7 @@ static int way_dll(const uint8_t *pk, uint32_t npk, uint32_t rate, uint32_t ch)
 /* 2: FFmpeg's own XMA2 decoder on whole packets; interleaved samples into g_b. The struct offsets are xma_decoder.c's (avcodec 62, avutil 60) */
 static int way_ffmpeg(const uint8_t *pk, uint32_t npk, uint32_t rate, uint32_t ch)
 {
+    const char *place = getenv("XMA_DECODER_FFMPEG");
     void *(*find)(const char *); void *(*alloc)(const void *); int (*open2)(void *, const void *, void **);
     int (*send)(void *, const void *); int (*recv)(void *, void *); void *(*par_alloc)(void); int (*from)(void *, const void *);
     int (*to)(void *, const void *); void *(*pkt_alloc)(void); int (*newp)(void *, int); void (*unref)(void *);
@@ -97,11 +99,13 @@ static int way_ffmpeg(const uint8_t *pk, uint32_t npk, uint32_t rate, uint32_t c
     char dir[MAX_PATH * 2];
     uint8_t *ctx, *par, *ex, *pkt, *fr;
     uint32_t outn = 0;
-    snprintf(dir, sizeof dir, "%s\\avutil-60.dll", FFMPEG_DIR);
+    if (!place || !*place) place = FFMPEG_DIR;
+    if (!*place) place = ".";
+    snprintf(dir, sizeof dir, "%s\\avutil-60.dll", place);
     u = LoadLibraryExA(dir, NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
-    snprintf(dir, sizeof dir, "%s\\avcodec-62.dll", FFMPEG_DIR);
+    snprintf(dir, sizeof dir, "%s\\avcodec-62.dll", place);
     c = LoadLibraryExA(dir, NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
-    if (!u || !c) return printf("FFmpeg's DLLs not found in %s\n", FFMPEG_DIR), -1;
+    if (!u || !c) return printf("FFmpeg's DLLs not found in %s\n", place), -1;
 #define G(m, v, n) *(FARPROC *)&v = GetProcAddress(m, n)
     G(c, find, "avcodec_find_decoder_by_name"); G(c, alloc, "avcodec_alloc_context3"); G(c, open2, "avcodec_open2");
     G(c, send, "avcodec_send_packet"); G(c, recv, "avcodec_receive_frame"); G(c, par_alloc, "avcodec_parameters_alloc");

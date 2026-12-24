@@ -4,8 +4,10 @@
 // nest, more than 16 split into "1-16", "17-32", ...), each leaf an id from kTaggedId. A runtime list that changed is built
 // again as its top menu opens (WM_INITMENUPOPUP for the bar or one of its menus), never while one of its own popups is
 // open. A pick goes to host_menu_extra.cpp's extra_apply, which queues (tag, entry) for the game's next tick.
-// At most kTaggedIds leaves in all: ids 5200..5634, clear of the Controls (4000..5023) and the keyboard and mouse
+// At most kTaggedIds leaves in all: ids 5200..6399, clear of the Controls (4000..5023) and the keyboard and mouse
 // (7960..) ranges.
+// A choice of more than 16 values (the 3D output's strength, depth, convergence and HUD depth, 101 each: present_stereo.c) is built the same way, its
+// labels static paths; its pick is applied at once, and the mark follows its value (menu_tagged_check).
 // Nearest existing: host_menu.cpp append_extras - one popup of at most 16 fixed choices per entry, ids by position;
 // these lists are longer, nested and change while the game runs.
 #include <string>
@@ -17,7 +19,7 @@
 
 namespace {
 
-constexpr UINT kTaggedId = 5200, kTaggedIds = 435;
+constexpr UINT kTaggedId = 5200, kTaggedIds = 1200;
 
 struct Slot {
     unsigned item;
@@ -53,6 +55,21 @@ void fill(HMENU m, const host::MenuNode &node, unsigned item)
     }
 }
 
+// The mark on the leaf of index, and on the popups that lead to it; true if it is in m.
+bool mark(HMENU m, int index)
+{
+    bool in = false;
+    for (int i = 0, n = GetMenuItemCount(m); i < n; i++) {
+        HMENU sub = GetSubMenu(m, i);
+        UINT id = sub ? 0u : GetMenuItemID(m, i);
+        bool on = sub ? mark(sub, index)
+                      : id >= kTaggedId && id - kTaggedId < g_slots.size() && g_slots[id - kTaggedId].index == index;
+        CheckMenuItem(m, static_cast<UINT>(i), MF_BYPOSITION | (on ? MF_CHECKED : MF_UNCHECKED));
+        in = in || on;
+    }
+    return in;
+}
+
 // Built's popup filled from the entry's labels now; its change count kept.
 void build(Built &b)
 {
@@ -68,6 +85,17 @@ void build(Built &b)
 } // namespace
 
 namespace host {
+
+bool menu_long(const PortMenuItem &e)
+{
+    return e.kind == PORT_MENU_SUBMENU ? e.tag != 0 : e.kind == PORT_MENU_CHOICE && e.n_choices > PORT_MENU_CHOICES_MAX;
+}
+
+void menu_tagged_check(unsigned item, int index)
+{
+    for (const Built &b : g_built)
+        if (b.item == item && index >= 0) mark(b.popup, index);
+}
 
 void *menu_tagged_popup(unsigned item)
 {

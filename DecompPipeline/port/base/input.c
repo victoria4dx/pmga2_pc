@@ -24,7 +24,7 @@
  *                                (P5..P8 when the cap is that high).
  *   A joystick SDL has no gamepad mapping for is read with a generic layout: buttons 0-3 = A/B/X/Y, 4/5 = L/R
  *   fully pressed, 9 (7 on pads with fewer than 10 buttons) = Start, the first hat = the d-pad, axes 0/1 = the stick.
- * The devices themselves (opening, dropping, rumble) are input_device.c.
+ * The devices themselves (opening, dropping) are input_device.c, rumble and haptics haptics.c.
  * Headless runs (no SDL video) read only the script. Every player and the right sticks are recorded and replayed
  * (session.c: player 1's pad, then session_pad_other for players 2..8 and the right sticks).
  * Everything runs on the game thread, which pumps the events. */
@@ -36,6 +36,7 @@
 #include "host.h"
 #include "session.h"
 #include "game_log.h"
+#include "haptics.h"
 #include "input_priv.h"
 
 #define DIRS (HOST_PAD_UP | HOST_PAD_DOWN | HOST_PAD_LEFT | HOST_PAD_RIGHT)
@@ -80,7 +81,7 @@ int input_key_code(const char *name)
         {"RETURN", SDL_SCANCODE_RETURN}, {"KP_ENTER", SDL_SCANCODE_KP_ENTER}, {"SPACE", SDL_SCANCODE_SPACE},
         {"ESCAPE", SDL_SCANCODE_ESCAPE}, {"BACKSPACE", SDL_SCANCODE_BACKSPACE}, {"TAB", SDL_SCANCODE_TAB},
         {"LSHIFT", SDL_SCANCODE_LSHIFT}, {"RSHIFT", SDL_SCANCODE_RSHIFT}, {"LCTRL", SDL_SCANCODE_LCTRL},
-        {"RCTRL", SDL_SCANCODE_RCTRL}, {"LALT", SDL_SCANCODE_LALT},
+        {"RCTRL", SDL_SCANCODE_RCTRL}, {"LALT", SDL_SCANCODE_LALT}, {"RALT", SDL_SCANCODE_RALT},
     };
     for (size_t i = 0; i < sizeof k_short / sizeof k_short[0]; i++)
         if (!_stricmp(name, k_short[i].name)) return (int)k_short[i].code;
@@ -107,7 +108,8 @@ int input_option(const char *arg, const char *value)
     if (!strcmp(arg, "--fast-forward-test")) return port_speed_option(arg, value); /* speed.c's test aid */
     if (!strncmp(arg, "--kbm-", 6)) return input_kbm_option(arg, value);
     {
-        int used = port_options_option(arg, value); /* the base's, the console's and the game's options (game_options.c) */
+        int used = gfx_stereo_option(arg, value); /* its two numbers, before the options' exact words */
+        if (!used) used = port_options_option(arg, value); /* the base's, the console's and the game's options (game_options.c) */
         if (used) return used;
     }
     return port_twin_option(arg, value) || pad_virtual_option(arg, value) ? 2 : input_script_option(arg, value); /* pad_twin.c, pad_virtual.c */
@@ -215,6 +217,7 @@ static void claim_player(HostDevice *d, const PadState *s)
 static PadState read_keyboard(const bool *keys, KbmPad *k)
 {
     PadState s = {0};
+    gfx_stereo_keys(keys); /* Ctrl and Alt with the arrows: the 3D output's numbers (present_stereo_keys.c) */
     if (keys && SDL_GetModState() & SDL_KMOD_ALT) { /* Alt+Enter is the host's full-screen switch */
         memset(k, 0, sizeof *k);
         return s;
@@ -276,7 +279,10 @@ static u32 read_devices(PadState s[HOST_PADS])
         if (!device_in_use(&g_dev[i], &one)) one = (PadState){0};
         claim_player(&g_dev[i], &one);
         if (g_dev[i].player == NO_PLAYER) continue;
-        if (one.b || abs(one.x) >= RS_ON || abs(one.y) >= RS_ON || one.l >= TRIGGER_USED || one.r >= TRIGGER_USED) pad_style_used(g_dev[i].id);
+        if (one.b || abs(one.x) >= RS_ON || abs(one.y) >= RS_ON || one.l >= TRIGGER_USED || one.r >= TRIGGER_USED) {
+            pad_style_used(g_dev[i].id);
+            if (!g_dev[i].player) haptics_used(g_dev[i].id);
+        }
         merge(&s[g_dev[i].player], &one);
         connected |= 1u << g_dev[i].player;
     }
@@ -338,6 +344,7 @@ u32 host_pads_read(HostPad pad[HOST_PADS])
         g_right[p][1] = (s8)(s[p].ry ? s[p].ry : pad[p].buttons & HOST_PAD_RS_UP ? -128 : pad[p].buttons & HOST_PAD_RS_DOWN ? 127 : 0);
     }
     if (input_live()) port_speed_pads(pad, n); /* fast forward's button (speed.c), as the devices gave it; nothing of it is recorded */
+    haptics_tick(input_live() && input_sdl_ready() && (input_kbm_menu_is_open() || !SDL_GetKeyboardFocus()));
     input_binds_apply(pad);
     session_pad(&pad[0]); /* recorded, or the replay's */
     for (u32 p = 0; p < n; p++) /* players 2..8 and the right sticks too, so a game several play replays */

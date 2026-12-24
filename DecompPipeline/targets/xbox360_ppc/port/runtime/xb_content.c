@@ -18,7 +18,7 @@ typedef struct { char root[64]; char dir[MAX_PATH]; } Mount;
 static Mount s_mounts[8];
 static SRWLOCK s_lock = SRWLOCK_INIT;
 
-static void save_dir(char *out, unsigned room)
+void xb_save_dir(char *out, unsigned room)
 {
     const char *d = getenv("XB_SAVE_DIR");
     if (!d) d = host_arg("--save-dir");
@@ -46,7 +46,7 @@ static void package_dir(u32 data, char *out, unsigned room)
     size_t n;
     guest_text(data + CONTENT_NAME, name, sizeof name);
     if (!name[0] || strpbrk(name, "\\/:*?\"<>|") || strstr(name, "..")) xb_stop("bad_path", "a content package name the host cannot hold", data);
-    save_dir(out, room);
+    xb_save_dir(out, room);
     n = strlen(out);
     if (n + 1 + strlen(name) >= room) xb_stop("bad_path", "a path longer than the host's", data);
     out[n] = '\\';
@@ -110,6 +110,15 @@ static void unmount(const char *root)
     ReleaseSRWLockExclusive(&s_lock);
 }
 
+int xb_content_busy(void)   /* a package is open: a save or a load is under way */
+{
+    int i, n = 0;
+    AcquireSRWLockShared(&s_lock);
+    for (i = 0; i < 8; i++) n += s_mounts[i].root[0] != 0;
+    ReleaseSRWLockShared(&s_lock);
+    return n != 0;
+}
+
 static void write_record(const char *dir, u32 data)
 {
     char path[MAX_PATH];
@@ -135,7 +144,7 @@ static int next_package(u32 out)
         HANDLE h;
         DWORD got = 0;
         if (s_list_find == INVALID_HANDLE_VALUE) {
-            save_dir(pattern, sizeof pattern);
+            xb_save_dir(pattern, sizeof pattern);
             strcat_s(pattern, sizeof pattern, "\\*");
             s_list_find = FindFirstFileA(pattern, &fd);
             if (s_list_find == INVALID_HANDLE_VALUE) return 0;
@@ -143,7 +152,7 @@ static int next_package(u32 out)
             return 0;
         }
         if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || fd.cFileName[0] == '.') continue;
-        save_dir(path, sizeof path);
+        xb_save_dir(path, sizeof path);
         strcat_s(path, sizeof path, "\\");
         strcat_s(path, sizeof path, fd.cFileName);
         strcat_s(path, sizeof path, "\\" RECORD_NAME);

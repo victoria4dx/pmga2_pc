@@ -2,7 +2,7 @@
 
 ## First picture (2026-12-05)
 
-The port draws the game's boot loading screen: the key art and the copyright line (`first_picture_frame1200.png`, frame 1200 of a
+The port draws the game's boot loading screen: the key art and the copyright line (`pictures/first_picture_frame1200.png`, frame 1200 of a
 headless run with `XB_POKE=82864ee8=0`). Two fixes made it appear:
 
 - **Draws read the device.** The kit filled a draw's texture fetch constants and shader constants from the device only for Too Human's
@@ -49,12 +49,12 @@ New diagnostic: XB_TRACE now prints f1/f2 on each call and the f1 a call returne
 
 ## Logos, title and main menu (2026-12-05)
 
-Without any poke the boot now plays through. A headless 30 s run shows the Bandai Namco and Vicious Engine logos (`logos_frame180.png`),
-the autosave notice, a loading screen, and the title, "Press START Button", from about frame 660 (`title_frame660.png`). Left alone, the
+Without any poke the boot now plays through. A headless 30 s run shows the Bandai Namco and Vicious Engine logos (`pictures/logos_frame180.png`),
+the autosave notice, a loading screen, and the title, "Press START Button", from about frame 660 (`pictures/title_frame660.png`). Left alone, the
 title moves on to a second map at frame 1248 (probably the attract demo); its very large logo then was the vertex cache bug below.
 
-With `--input START@720`, the game shows "Saving content", then a loading screen with a tip (`loading_tip_frame960.png`), then the
-**main menu** from about frame 1080 (`main_menu_frame1200.png`). It keeps running to the 45 s limit with no missing function.
+With `--input START@720`, the game shows "Saving content", then a loading screen with a tip (`pictures/loading_tip_frame960.png`), then the
+**main menu** from about frame 1080 (`pictures/main_menu_frame1200.png`). It keeps running to the 45 s limit with no missing function.
 
 ## The title's glyph block and the broken menu (solved): the vertex cache key missed streams 1 and 2
 
@@ -76,8 +76,8 @@ the "©" correctly, XB_VTX_OLD=1 drew the title right, and XB_VTX_CHECK=1 then l
 conversion (-640 kept, -256 fresh).
 
 Proof: XB_VTX_CHECK=1 over a run from boot through the main menu (to frame 1505, START at 720): 260,723 draws (244,537 from the cache),
-0 bytes differ. The pictures in this folder are from that build: `logos_frame180.png`, `title_frame660.png`, `loading_tip_frame960.png`,
-`main_menu_frame1200.png` (New Game, Credits, Options).
+0 bytes differ. The pictures in this folder are from that build: `pictures/logos_frame180.png`, `pictures/title_frame660.png`, `pictures/loading_tip_frame960.png`,
+`pictures/main_menu_frame1200.png` (New Game, Credits, Options).
 
 Also in this round:
 
@@ -137,7 +137,7 @@ Drawing them brought out four kit gaps, each fixed in turn:
 
 With all six, a headless run from boot (`START@720,A@1320,A@1620,A@1920,A@2220,A@2520,A@2820,A@3120`, to frame 3600, no switches set)
 shows the logos, title, menus, the intro cutscene in 3D and the tutorial garden lit, shadowed, fogged and with its bloom
-(`tutorial_garden_frame3060.png`). It skips no draw, and `XB_VTX_CHECK=1` over the whole run found 0 bytes differing in 1,833,502 draws
+(`pictures/tutorial_garden_frame3060.png`). It skips no draw, and `XB_VTX_CHECK=1` over the whole run found 0 bytes differing in 1,833,502 draws
 (1,772,275 from the vertex cache), so the selects in the cache key hold.
 
 **XMA audio.** `xma_decoder.dll` is now built here, in `port/xma_decoder/` (a separate work outside the MIT repository, as the kit's
@@ -206,8 +206,8 @@ Checked and left alone:
   Boo (Y) uses the five-ghost meter and turns ghosts blue, and then a chomp eats them (+100). Not compared with a console.
 - On a death the score goes back to 0 and Pac-Man starts again on the pad beside the first garden. Not compared with a console.
 
-Reached: the first road, the round plaza with the fountain, and the dark pool behind it (`level1_plaza_exit_frame8300.png`). The iris after
-the fix: `death_iris_frame6600.png`. The way on from the pool's far end was not found: there are no pellets there, and the plaza's other
+Reached: the first road, the round plaza with the fountain, and the dark pool behind it (`pictures/level1_plaza_exit_frame8300.png`). The iris after
+the fix: `pictures/death_iris_frame6600.png`. The way on from the pool's far end was not found: there are no pellets there, and the plaza's other
 exit, the stairs to the archway on its left, is where the scripted runs died. The level's end was not reached.
 
 ## Compared with Xenia Canary (2026-12-05)
@@ -230,7 +230,7 @@ Diagnostics added for this:
 - `XB_FCAP_TEXDUMP=1` writes each captured draw's textures as `tex_<rec>_<id>.bin`.
 - `XB_DECL_LOG=1` logs each made shader's patched fetch selects and the 8-bit element types.
 
-`xenia_vs_port_plaza.png` shows the result, Xenia on the left. The first two fixes brought back the light and the sun's shadows. Four more
+`pictures/xenia_vs_port_plaza.png` shows the result, Xenia on the left. The first two fixes brought back the light and the sun's shadows. Four more
 removed the remaining differences:
 
 - **Texel offsets on 2D fetches** (`tools/shader_convert.py`). The shadow filters (`faf41f5e`, `fba464be`) take nine taps at whole-texel
@@ -303,14 +303,14 @@ alpha test. Ruled out: the depth bias (`XB_DEPTH_BIAS=0` changes nothing), the o
 sphere), and a per-material cull word (pmga2's device keeps nothing at Too Human's +0x2948). Next: the two-bone skinning of
 `ffffac7c` (a mirrored bone matrix would turn the ball inside out) against Xenia's, one draw at a time.
 
-Comparison sheet: `port/xenia_vs_port_attract.png` (Xenia left).
+Comparison sheet: `port/pictures/xenia_vs_port_attract.png` (Xenia left).
 
 ## Launcher, frame rate and depth of field (2026-12-06)
 
 The user asked for a launcher that sets the graphics before play: the resolution, depth of field off, and a frame rate cap of 30, 60,
 120 or unlimited, with the game not sped up at the higher rates.
 
-`Launcher.exe` beside `Start Game.bat` (source `port/src/launcher/launcher.c`, built by `port/src/launcher/build_launcher.py`) is a
+`Launcher.exe` beside `Start Game.bat` (source `port/src/launcher`, since 2026-12-24 in parts, built by `port/src/launcher/build_launcher.py`) is a
 small window: Display (window or full screen), Resolution (fit to the screen or a standard size for a window; the monitor's modes or
 the desktop's for full screen), Frame rate cap, Depth of field and Vertical sync. Play saves them to `data\settings.txt` (the base's
 keys `window`, `fullscreen-mode`, `frame-rate`, `depth-of-field`, `vsync`, other lines kept) and starts the game the way
@@ -448,10 +448,10 @@ game at the resolution the user sets"; an option to turn FXAA off.
   scale it was made at (`epoch`) and one of an earlier scale is made again in place at the new size (`xb_gpu_tex`, `depth_tex`), so every
   holder of it follows. Checked headless to frame 10800, no skipped draws, the HUD right: 3840x2160, 7680x2160 (Hor+, 6x across, 3x
   down) and 7680x4320, each drawn at that size; and 2560x1440 resized to 7680x2160 at frame 6600 (`XB_RESIZE_AT`), drawn at 7680x2160 from
-  6601 and matching the run that started there (`port/resize_live_7680x2160.png`, resized above, started there below).
+  6601 and matching the run that started there (`port/pictures/resize_live_7680x2160.png`, resized above, started there below).
 - FXAA: pass `fbb51b89` (xb_game.h `XB_FXAA_PS`). The option `fxaa` (Display menu, launcher, `--fxaa off`) draws it with its last
   instruction the pixel's own colour (`xb_gpu_draw.h` make_sharp, shared with depth of field now). Edge measure at 1920x1080: 8.48 with it,
-  11.92 without; edges are stepped and the characters' dithered shadow shows its dots (`port/fxaa_on_off.png`, on left).
+  11.92 without; edges are stepped and the characters' dithered shadow shows its dots (`port/pictures/fxaa_on_off.png`, on left).
 
 ## 2026-12-07: the HUD at wide shapes, shadow filters, shadow quality and softness
 
@@ -486,7 +486,7 @@ bars cover only the middle 16:9, and the dim fades slowly; shadows look stepped;
 - Shadow softness (`shadow-softness` = original, softer 1.5x, soft 2x, very soft 3x): the grid is multiplied, so the same taps cover a wider
   edge. The depth bias of shadow-map draws scales with the grid (slope bias by the grid, constant bias by at least 1), so wide filters do not
   shade lit floors (seen as grey acne before the bias change). Both options apply live and default to original.
-- Checked at 3840x2160 and 1280x720 at the hub's stand (`port/shadow_options.png`): original is now smooth instead of stepped, very high is
+- Checked at 3840x2160 and 1280x720 at the hub's stand (`port/pictures/shadow_options.png`): original is now smooth instead of stepped, very high is
   sharper, very soft is wide with no acne. At 1280x720 very high used the larger depth texture (log: "depth surface 1280x720 bound with a
   2048x2048 target").
 
@@ -575,7 +575,7 @@ output in nits):
   - Bloom pulls it down to 1.39: the game's vertical blur `f98719c6` has its own `saturate`, left as the game wrote it.
   - pmga2's light rarely goes much past white, so its native HDR is mostly sunlit highlights.
 - **Checkpoints** (one scripted run at 1280x720, peak 1000, paper white 200, compared with the old expansion worked out from the same
-  frame's SDR picture; `port/hdr_native_compare.png`):
+  frame's SDR picture; `port/pictures/hdr_native_compare.png`):
 
   | Screen | Over paper white, native | Brightest, native | Old expansion |
   |---|---|---|---|
@@ -632,9 +632,9 @@ What was added:
 - **The roll-off's knee** (`port/base/present_hdr.c`, native pass): at half the peak, at least paper white (3/4 of the peak when the peak is
   under 4/3 of paper white, as before). Up to 500 nits at a 1000-nit peak is now shown as it is; above it rolls off to the peak.
 
-Checked headless (same route and settings as the native HDR checks: 1280x720, peak 1000, paper white 200; `port/hdr_highlights_compare.png`):
+Checked headless (same route and settings as the native HDR checks: 1280x720, peak 1000, paper white 200; `port/pictures/hdr_highlights_compare.png`):
 
-- **Highlights** (heat maps before and after in `port/hdr_highlights_compare.png`; nits, the share over paper white and the 99.9th
+- **Highlights** (heat maps before and after in `port/pictures/hdr_highlights_compare.png`; nits, the share over paper white and the 99.9th
   percentile of the frame's luminance):
 
   | Screen | Before (native HDR as first made) | Now |
@@ -705,7 +705,7 @@ What was added:
   Program Files under SpatialLabs', Leia's or Simulated Reality's folder); there is no SDK in the build. It is 64-bit only; without the
   platform, or with its service not running, the output stays side by side and the log says why.
 
-Checked headless (1280x720 unless said; the hub and plaza route used for the HDR checks; `port/stereo_3d.png`):
+Checked headless (1280x720 unless said; the hub and plaza route used for the HDR checks; `port/pictures/stereo_3d.png`):
 
 - **Depth.** Block matching between the eyes (16x16 blocks, the eye's own pixels): hub at depth 50, convergence 50: median 12 px apart
   (behind the screen), 93% of blocks behind, 4% in front (the ground nearest the camera), Pac-Man near 0. Plaza: median 10, 85% behind,
@@ -738,7 +738,7 @@ field), off, draws `f2a4a653` with alpha 0 (`xb_game.h` `XB_BLOOM_PS`, the same 
 makes FXAA's luma from it), so nothing after it changes. The passes before it still run (small targets).
 
 Checked headless, the hub and plaza route at 1280x720, bloom on and off in two runs that land on the same frames
-(`port/bloom_on_off.png`): in the hub 1.7% of pixels differ by more than 8 of 255, all of them the glows round the light columns, the
+(`port/pictures/bloom_on_off.png`): in the hub 1.7% of pixels differ by more than 8 of 255, all of them the glows round the light columns, the
 lamps and the display case's light; the rest of the picture is the same. The plaza's view on this route has almost no glow (0.04 mean
 difference). Launcher `--selftest` (on by default, off written as `bloom=off` and read back) and `--snapshot` pass.
 
@@ -950,3 +950,266 @@ moving the host Direct3D calls off the render thread.
 
 Seen on the way, not changed: the world map's starfield missing (the hub's daylight sky) in 2 of 4 headless runs before these changes (a0,
 g0) and 2 of 4 after (l4, c1), and right in the others: the race at the menu's start (above) is still there on this route.
+
+## 2026-12-14: hotkeys and steps of 1 for the 3D output's depth and convergence
+
+The user: "Implement hotkeys bound to "Ctrl + the up/down keys" to control the depth and "Alt + the up/down keys" to control convergence for 3D
+mode and also allow fine tuning of both parameters by increments of 1 ... holding down the keys for longer than a second cycles through the value".
+
+- `port/base/present_stereo_keys.c`: Ctrl+Up/Down depth, Alt+Up/Down convergence, 1 a press; held for a second, 20 a second until let go or at 0
+  or 100. Only while 3D output is on. The number is shown over the window and written to the settings once, when the keys are let go. The game
+  does not see the arrow; an arrow already held when Ctrl or Alt goes down stays the game's.
+- The menu's two entries are now options of 101 values each, shown in tens (`present_stereo.c`, `host_menu_tagged.cpp`: a choice of more than 16).
+- Checked headless with `--kbm-inject`: single presses, both Ctrl and both Alt keys, holding to each end, Ctrl let go first, an arrow held
+  before Ctrl, 3D off (the game gets the keys), the settings written and read back, 37.6 and 140 read as 38 and 100; the menu's 202 entries
+  picked and marked by its own code without a window; in the hub, side by side, depth 50 to 13 by the keys moved the best match between the eyes
+  from 22 px to 5. Not seen: the number over a real window, and real key presses.
+
+## 2026-12-20: automatic convergence for 3D output
+
+The user: "Implement an automatic convergence adjustment option that can be enabled for the game's 3D mode to automatically adjust the convergence
+levels when the camera shifts perspective, cutscenes, etc."
+
+- Option `stereo-auto-convergence` (Display > 3D automatic convergence; a box in the launcher's 3D group), off by default. With it on, the convergence
+  number is where the subject stands: 50 at the screen, higher in front of it, lower behind it.
+- `runtime/xb_gpu_autoconv.h` has the measurement (the game's resolved depth at 64x36 points, read back without waiting) and the rule.
+- Intro cutscene, side by side at 1280x720 (each eye 640 wide), depth 50, convergence 50, patches matched between the eyes: the close shots' middle
+  was 20 to 69 px apart with the fixed number and 0 to 12 with the automatic one; the nearest things up to 100 px against 33 at most.
+- A cut's first frame or two are still drawn with the number before it.
+- Speed (2026-12-21, 7680x2160 side by side, standing in Just Chillin', switched live four times each in one run, 5 s stretches): off 84.7 to 84.9
+  frames a second, on 84.5 to 84.7; GPU 11.8 ms a frame either way. The stretches around each switch hold a saved picture and are left out.
+- `regress.py`'s five cases pass. Not checked: the look on the Leia display, and the menu entry clicked in a window.
+- Installed copy (G:\Games) updated 2026-12-21: pmga2.exe and pmgaLauncher.exe; the ones before are in dist/installed-before-2026-12-21. The setup file and GitHub are not.
+
+## 2026-12-23: the attract demos back at the original step
+
+The user: "The fix you implemented to make the attract scenes run at a higher framerate breaks them; characters now wander off the fixed paths".
+
+- Cause: since 2026-12-10 the demos ran at the chosen rate with the recording read by time. The recording holds only the pad. The same presses over
+  shorter physics steps end elsewhere, and nothing puts the characters back.
+- Fix: the hold of 2026-12-06 again (`runtime/xb_main.c` xb_attract_begin): 1/30 s steps from the demos' first file until a pad is touched.
+  `XB_ATTRACT_HOLD=0` is the free rate, `XB_PATH_DUMP=<file>` writes each entity's memory every 15th sample (its place is the floats at +0x100).
+- Measured, all five demos, 59 samples each, against a run at 30: a second run at 30 and the fix at 120, every CHAR_ entity 0.000 units off;
+  the free rate at 120, Pac-Man 22 to 123 units off at most, and the dinosaur chase restarted partway.
+- The demos, and the title between them, are shown at 30 a second. More needs in-between pictures drawn, not more game steps.
+- The user, 2026-12-23: leave the installed copy and the setup alone until told; the setup is to be redone. The development build is kept up to date.
+- Also measured: unlimited at 16:9, 0.000 off in four demos and at most 0.5 for a moment in the fire one (so does 32:9). 32:9, at 30 and
+  unlimited alike: Pac-Man at most 1.8 off for a moment in the plaza, 3.0 off for the last 6 s of the underwater demo, one of the plaza's other
+  characters 22 at most. So the wide shape, not the rate, makes these; probably what the wider view brings into play (not looked into). Left.
+- START in a demo at the unlimited rate: the log says the original rate ends, and the rate goes from 28 to 78 a second and up.
+  `regress.py`'s five cases pass.
+
+## 2026-12-23: the 3D output overhauled
+
+The user: "Overhaul the stereoscopic 3D mode using the tricks learned in optimizing other games for 3D. Allow for strength adjustment in addition to
+depth and implement anti-crosstalk features for LeiaSR, check UI elements are at appropriate level of convergence in relation to the game's scene".
+
+- Speed: each eye's draws go in runs, the right eye recorded on a deferred context (`runtime/xb_gpu_eyerun.h`), not target by target. 7680x2160 side
+  by side in Just Chillin': 15.0 to 15.5 ms a frame before, 9.5 to 9.8 after. Pictures the same.
+  With everything below in as well: 101 frames a second side by side, 99 with the full-size pictures for Leia SR (the weave itself not in it), 122 in 2D.
+- Strength and depth (`base/present_stereo.c`): `stereo-strength` is how far apart the eyes are, `stereo-depth` now the most the farthest thing in view may
+  be apart. 50 and 50 is the old look; an old depth keeps its look in open views, close views keep their relief. Keys: Ctrl+Right/Left strength,
+  Ctrl+Up/Down depth, Alt+Up/Down convergence, Alt+Right/Left HUD distance.
+- Leia SR (`base/present_sr.cpp`, `present_sr_find.cpp`): each eye handed over at full size (it was half the width), blended in linear light, late latching
+  on; `stereo-act` (auto, off, static, dynamic) and `stereo-contrast` (50 to 100). With HDR on, or a picture wider than 8192, the half-width form is used.
+  `gfx_stereo_check` (`PORT_SR_CHECK_AT`, `PORT_SR_CHECK_DUMP`) makes the weaver without a window: platform 1.34.10, its own mode dynamic, all calls
+  accepted. The woven picture is black without eye tracking, so how much ghosting is left was not seen: only the display can show it.
+- HUD (`runtime/xb_gpu_eyehud.h`): crosshairs at the distance of their own point; the HUD's particles with the HUD; the HUD comes forward when something
+  under it stands well out of the screen; no longer enlarged and cut at the edges; `stereo-hud-depth`. `XB_EYE_HUD=0` is as before, `XB_EYE_HUD_LOG=1` logs.
+- Automatic convergence: the nearest 0.3% in the middle of the view (or by a crosshair) counts too. In the flying levels the player's own copter was too small
+  to count and hung out of the screen by 8% of the picture's width. 0.3% anywhere was tried first: at 32:9 a ledge at the side pushed Pac-Man back.
+- `base/game_options.c`: room for 48 options, with a function for each (this game has 26).
+- Checked: the menu's code without a window (every 0 to 100 of the four numbers picked, saved and marked), the hotkeys with injected keys, the launcher's
+  self test and picture, red and cyan sheets of the hub, map, level, pause and flying level at 32:9.
+- MSAA and DLSS are off while 3D is on, as before.
+- Not checked: the Leia display itself, real key presses. The installed copy, the setup and GitHub are not updated (the user, 2026-12-23).
+- `regress.py`'s five cases pass on the final build.
+
+## 2026-12-23: PC Settings and Exit Game in the game's main menu
+
+The user: "Add a new 'PC Settings' menu in the game's main menu itself, below the original 'Options'. Have that new menu item contain adjustments
+to all of the settings available on the launcher and top bar settings menu. Below that ... an 'Exit Game' menu option, which exits the game to
+Windows. Have these menus utilize the same style as the game's original menus."
+
+- `games/pmga2/xb_menu_pm.c`: nothing is drawn by the port. The main menu's scene has two rows hidden on the console, Awards and ExitToDesktop; Awards
+  is moved below Options and reads "PC Settings". The six rows then show each page, scrolling when it is longer. Font, outline, highlight, arrow and
+  sounds are the game's. `XB_PC_MENU=0` is the console's menu. The main menu that START opens in the hub has both rows too.
+- `port/base/settings_pages.cpp` has the pages (Display, Graphics, HDR, Stereoscopic 3D, Audio, Controls with buttons, keys and mouse), with no
+  game in it: another game's menu can show them through `settings_pages.h`. They write the same settings.txt keys as the launcher and the menu bar;
+  every key those two write has a row. An option added later without a place of its own shows at the end of its menu's page.
+- Threads: the game's thread asks (`port/base/settings_ask.cpp`), the window's thread makes the change after a frame. The resolution row reads the
+  display's modes on the window's thread too, and changes the mode when the player stops on one, not at each step.
+- Changes that need a restart say "(On Restart)" beside the value.
+- Exit Game waits for the setting to be written and for an open save package to close (`xb_content_busy`, at most 5 s): saves are written straight
+  into their file. The run then ends on the window's thread, as closing the window ends it (`port_settings_exit`).
+- What the engine needed (addresses in the file's header): the hidden rows have scripts that hide them again; the order on screen, the order of
+  up and down, and the order in the tree are three separate things; a text longer than 32 characters needs its own buffers in both places, or the
+  engine frees memory that is not the heap's.
+- Checked without a window: every page and row by picture at 16:9, the menus also at 4:3 and 32:9; with no save; from the hub; 3D switched on from the menu;
+  the sounds by trace against the game's Options; settings changed on each page and read back from a throwaway settings file; Exit Game while
+  "Saving..." showed, the save complete; the resolution row's code against this display's modes, with stand-ins for the window.
+- Not checked: the window itself changing size, mode or full screen from the menu, and real pad or key presses.
+- `regress.py`'s five cases pass on the final build (run from three copies of `port/checks` at once, 5 minutes in all). The installed copy, the setup and GitHub are not updated.
+
+## 2026-12-23: the Cheats menu, infinite health and infinite lives
+
+The user: "Add a cheats menu with infinite health and infinite lives."
+
+- Main menu > PC Settings > Cheats, and Cheats on the title bar (shown only for a game whose options name that menu). Both off unless chosen, kept in
+  settings.txt (`infinite-health`, `infinite-lives`), taken at once, and kept in a session recording. The launcher has no boxes for them.
+- `games/pmga2/xb_cheats_pm.c`; its header has how the game's scripts keep the two numbers. Health is held at the one place that lowers it
+  (`8226fbf8` under the script FIGHTER_OnHit), for the players' team only, so hits still knock him back and enemies still lose theirs. Lives are
+  held where the setting is written (`822186d8`); a last life lost becomes one again.
+- A fall costs a heart and puts him back on the ledge: with infinite health it only puts him back.
+- A type's id has a handle in it whose high half is another each run: compare the object's name, not the number (the first build compared the number
+  from a memory snapshot and did nothing).
+- Checked in headless runs: health kept through falls and hits on foot and in the chopper, ghosts still lose theirs (team 2; four shot down); 18 lives
+  still 18 after a death, a death with none left goes on (without the cheat: Game Over); a new game has 4 lives either way; the menu's choice is in
+  the settings; the five regression cases ok. Not seen: the title bar's Cheats menu (needs a window), a crushing or lava death.
+- The death screen's own counter still shows one less for a moment; the number kept does not change.
+
+## 2026-12-23: surround sound, shooting with the triggers, HD rumble and trigger effects
+
+The user: "Overhaul the game's surround sound ... Ensure the correct game elements go to the correct speakers and make sure C/LFE and surround channels
+get used fully." and "Overhaul the game's rumble support and allow shooting with triggers. Add support for HD Rumble and all the haptics features
+present in the DualSense and Flydigi Apex 5 controllers."
+
+Sound:
+- The game mixes 5.1 itself, but nothing it plays ever reaches the low frequency channel, the centre is near silent, and the back pair is a quieter
+  copy of the front. The port then folded it to stereo, so no surround ever left the PC.
+- `port/base/audio_surround.c` plays the game's six channels on what the device has: stereo as before, four, 5.1 or 7.1 (Audio > Speakers; automatic
+  asks the device). Low frequency passes a 120 Hz filter; Audio > Subwoofer level.
+- `games/pmga2/xb_sound_pm.c` (Audio > Fuller surround mix, on, only with four speakers or more) changes the levels each sound is given, by its name:
+  voices to the centre, music wide with its side difference in the back, ambience around, impacts and engines also to the low frequency channel.
+- Measured, dB over 20 s windows, before and after: low frequency -120, now -29 to -39; centre -31 to -46 or silent (up to -20 in flight), now -25 to
+  -34; back correlation with the front 0.45 to 1.0, now 0.72 to 0.94. A window's levels also depend on what happened in it.
+
+Controllers:
+- The flying levels read only X (tap shoots, hold charges). `games/pmga2/xb_triggers_pm.c`: RT shoots while held, 7.5 a second of the game's time; LT
+  charges and let go shoots the big one. X is unchanged. On foot the game uses no trigger and the port adds none; PacZilla's levels were not looked at.
+- The game itself asks for the motors at a charged shot, a hit and a bite (`XB_RUMBLE_LOG=1` logs every call). `port/base/haptics.c` adds moments from the sounds (hits, shots, landings, explosions)
+  and trigger effects; all of it stops with the game's own Options > Vibration (`pm_vibration`).
+- `port/base/haptics_renhdrum.c` sends them through `renhdrum.dll` (vendored bridge in `port/base/third_party/renhdrum`) for the DualSense, Apex 5 and
+  Switch pads; without the dll, or on another pad, SDL's two motors and trigger motors. The dll is copied beside the exe from `renhdrum_dll` in
+  `config.local.json` (or `XB_RENHDRUM_DLL`).
+- Logs: `PORT_HAPTICS_LOG=1`, `XB_SOUND_LOG=1`; `XB_SPEAKERS=6` stands in for a device without a window, `XB_WAV6=FILE` writes the game's six channels.
+- Checked without a window: both levels replayed; RT, LT and X in flight; no added feel with the game's Vibration off; the settings pages by picture;
+  stereo placement the same with the mix on and off (two equal runs already differ in the samples, by thread timing); the receiver takes six channels
+  (silence only). A short test program drove a real DualSense (USB) and an Apex 5: both attached and took motors, moments and trigger effects.
+- Not checked: how any of it sounds or feels, 7.1 and four-speaker devices, Bluetooth, the menus on the title bar (needs a window).
+- `regress.py`'s five cases pass on the final build. The installed copy, the setup and GitHub are not updated.
+
+## 2026-12-24: the music skipped, and a bite shook the controller for two seconds
+
+The user, after playing that build: "the music does not playback properly; it skips around throughout" (chapter map) and "a delayed strong vibration
+after which lasts too long after eating the ghost" (Flydigi Apex 5).
+
+The music:
+- Its data and decoding are right: 574 packets in order, none twice, the same samples as FFmpeg's own decoder; it loops after 57.957 s to the sample.
+  (Its bars at 33 s are close to its first ones; that looked like a bad loop for a while.)
+- The device ran dry. The game's driver clock makes sound only as fast as the device plays it, so with nothing waiting in the queue every late frame
+  was a gap, until chance built a queue: 151 gaps in the user's log, all in the first 100 s, the menus and the map.
+- `runtime/xb_sound_out.c` now keeps 40 ms waiting (`DRIVER_RESERVE`, `audio_out_steer` holds it by up to 0.5 % of speed), and the driver's clock
+  thread runs at the highest priority. Sound is that much later. `XB_SOUND_RESERVE=0` is the old way.
+- Measured, two hidden runs at once, 7680x2160, start to the map, about 90 s: 106 gaps the old way, 0 with the reserve, never under 25 ms waiting
+  after the start. `XB_SOUND_DEVICE=1` opens the real device in a hidden run and gives it silence.
+
+The vibration:
+- A bite's sound is `pac_ghost_chomp`: one short pulse. A frame later the ghost's `ghost_death_splort` matched "*death": the collapse effect, 1.8 s of
+  heavy rumble at full strength on the Apex 5. The table in `games/pmga2/xb_sound_pm.c` now gives no feel to a ghost's end or the score number, a
+  short thud to any other "*death", and a softer pulse to the gulp of a big enemy. Pac-Man's own death keeps the collapse.
+- Traced on the new build, a ghost eaten in a walking level: the bite's pulse, 0.16 s later the game's own motors at a quarter for 0.1 s as the ghost
+  bursts, then nothing. Two ghosts at once on the old build: the game's motors up to 45 %, about 0.3 s. How it feels on the Apex 5 is the user's to say.
+
+## 2026-12-24: the launcher's new interface, and PC Settings and Exit Game in a level
+
+The user: "overhaul the game's launcher to have a more modernized interface; and a dark mode if dark mode is enabled in Windows. Allow the launcher to
+be controlled with a controller. Allow the 'PC Settings' and 'Exit Game' menu items added to the in-game main menu to be accessed while in a level as well."
+
+The launcher (`port/src/launcher`, the parts listed in `launcher.h`; the old single `launcher.c` is gone):
+- Drawn with Direct2D and DirectWrite: pages in a side bar, one row a setting, Close, Save and Play below. Light or dark as Windows has it for apps, changed
+  live, the title bar too; Windows' own colours with a contrast theme. Resizable, any scaling. The shader pass is Pac-Man eating along a row of pellets.
+- One table of settings (`launcher_settings.c`), with Sound and Controller pages new. A setting nobody touched and the file does not name is no longer written,
+  so the game's default keeps applying. A full-screen mode the present display lacks stays in the file.
+- Keys, the mouse and a controller all become the same few actions (`launcher_ui.cpp`). The controller comes through the `SDL3.dll` beside the game
+  (`launcher_pad.c`): d-pad or left stick, A, B, LB/RB for pages, Start plays, X saves. It is read only while the launcher is in front, and let go before the
+  game starts. A joystick with no SDL layout (the wireless Apex 5) uses the button places of `port/base/input.c`.
+- Checks that show nothing: `--selftest` (with virtual controllers, every real one's driver off), `--window-check` (the window made and never shown, sent keys, the
+  mouse, new sizes), `--snapshot` with `--theme`, `--do` and more. `build_launcher.py --check DIR` runs them all.
+- Not there any more: a screen reader reads nothing in the drawn window. The old window's Windows controls had that by themselves.
+
+The pause menu (`games/pmga2/xb_menu_scene_pm.c`, new, split from `xb_menu_pm.c`, which keeps the pages and presses):
+- `DG_Pause` has four rows, the last, `N_ExitGame`, hidden on the console: shown now. PC Settings and a spare sixth row are added with the engine's own call for
+  a new child from a template, `82287fc8`(parent, template, four flags); the engine gives each an id, its place in the owner's table (+0x60), and finds rows by
+  it: an id of ours written over it put Exit Game at the top and the cursor could not reach PC Settings.
+- The dialog is made anew each pause, often at the same address, so the rows are looked for in it, not the address trusted (`pm_menu_there`).
+- The title and box stand about 32 units higher and the prompts lower; an open page takes the place of the counts.
+- In a level Exit Game asks first ("Exit? Level progress will be lost."), as the game's Quit to Chapter Map does. In the main menu it still leaves at once.
+- The chapter map has no pause menu (START does nothing there); Park leads to the main menu.
+- Checked hidden: a walking and a flying level at 32:9, the flying one at 16:9 and 4:3 too, changed from the open page; the game's Options from there; both answers
+  of Exit Game; the pause menu opened ten times in one level and then the level left; the main menu again.
+
+## 2026-12-24: a release that makes the game from the player's own copy, and RecompLauncher
+
+The user: "Add RecompLauncher support ... Make it friendly for a GitHub release. Require the user to supply their own copy of the Xbox 360 game, then build
+the necessary files ... either already decrypted files, or their copy of the encrypted .iso. If they supply an encrypted .iso, require them to supply the
+Xbox 360 retail key. Include the necessary FFmpeg DLLs ... Rename the launcher to pmga2_Launcher.exe. Also, allow the game's .exe to launch without requiring
+the launcher or a .bat file". Chosen by the user: only the game's files are made on the player's PC (the translated program ships), and a small LGPL FFmpeg.
+
+How it works now:
+- One setup, in `pmga2.exe --prepare` (`runtime/xb_setup.c`, `xb_setup_src.c`): it reads the disc image or folder, decrypts `default.xex` with the player's
+  key, refuses another title, another version (SHA-1 of the image) or a copy with files missing, and writes `data/game/`. `setup.txt` is written last, so
+  a stopped setup starts again. The launcher's setup page and RecompLauncher both run it. The key arrives by a file or standard input, never on the
+  command line, and is not kept. No key is in any program or file of the release, unlike the private 1.0 setup, which held this game's own.
+- `pmga2.exe` with no arguments (`runtime/xb_start.c`) finds its data folder and `settings.txt`. It is a Windows program now: no console beside it.
+- `pmga2_Launcher.exe` (`launcher_setup.cpp`): choose, drop or paste the copy; the key only when it is asked for. (The controller's own file
+  list and key pad came the same day: next section.)
+- `port/xma_decoder/build_ffmpeg.py`: avcodec and avutil 8.1.1, 1.5 MB, no other DLL needed. Ten dumped voices decode to the same samples as with the full build.
+- `scripts/build_release.py`: the zip (57 MB), FFmpeg's source as a second file, and a look through every file for keys, private paths and the game's code.
+- `scripts/release/recomplauncher.json`: its settings come from the launcher's table (`pmga2_Launcher.exe --options`) at every release.
+- The launcher showed "Window" when `settings.txt` had no `window` line; the game opens full screen then. The launcher shows full screen now.
+- Gone: `port/src/setup` (the 1.0 installer), and `Start Game.bat`'s arguments.
+
+Checked, nothing shown and no sound:
+- From the zip, in a folder with Japanese letters and no other program on PATH: not set up ends with code 4; the launcher's setup from the .iso with a pasted
+  key; then played with the settings from `settings.txt`, sound decoded. The same with RecompLauncher's variables: nothing written beside the program.
+- All 3459 files the same as the extracted copy, 7 s. Stopped part way and started again. No key, a wrong key, text without a key, a UTF-16 key file, not a
+  disc image, another game, another version, one file missing, a file gone afterwards.
+- `recomplauncher.json` against RecompLauncher's schema.
+- `regress.py`'s five cases on the final build: all pass.
+
+Not checked: RecompLauncher itself, Proton or Linux, a PC without Visual Studio, and the file dialogs by hand. The installed copy and GitHub are not updated.
+
+## 2026-12-24: version 1.0 again: setup with a controller, achievements, and Linux
+
+The user: "Since the GitHub repo isn't public yet I'd like it to be overhauled, the current 1.0 release made on there removed, and this made the true v1.0
+release instead of 1.1. For RecompLauncher, You can use the game iso currently in the folder to get a checksum. Address the RecompLauncher problems; fix
+setup being only able to be done with a M/K. Add Achievements and make a build that should work for Linux, but keep in mind WSL is not available on this PC
+to test it."
+
+Setup and RecompLauncher:
+- With a controller the launcher opens its own list of drives and folders and a pad of sixteen digits (`launcher_browse.cpp`); the mouse and the keyboard keep
+  Windows' file window. A first argument starting with `--` that lacks its file ends the launcher with code 2; it used to open the window.
+- `recomplauncher.json` has the disc image's size and CRC-32, the DLSS file as an optional input (NVIDIA's file is no longer shipped), and the Linux file.
+- `--prepare` writes `settings.txt` with every setting, its words and its default (`xb_settings_text.h`, made by `build_release.py` from the launcher's table).
+
+Achievements (`runtime/xb_achieve.c`): the game unlocks its 25 itself with `XUserWriteAchievements` and holds their list in its XDBF resource. What is unlocked is
+kept in `achievements.dat` with the saves and listed in PC Settings; both go to RecompLauncher through its own library (`port/base/third_party/rl_achievements`).
+
+Linux:
+- `targets/xbox360_ppc/port/tools/build_linux.py` compiles the same translated C and kit with Zig, on this PC, for glibc 2.35 and AVX2 (AVX-512 is left out). The
+  Windows calls the kit makes are answered in `port/base/linux/`; Direct3D 11 is DXVK native, the window SDL3's. The game's 16,000 files are a library of
+  their own, made again only when one of them or a header changed (10 minutes; the rest takes one).
+- There is no HLSL compiler there: `d3dcompile_table.py` runs the kit's 31 run-time shaders through Windows' at build time and the program looks them up
+  by a hash of their text. One it does not have is logged as `hlsl:`.
+- `--headless` needs SDL's off-screen video driver started first: DXVK asks SDL for its Vulkan parts even when nothing is shown.
+- DXVK 3.1.1 needs a driver with Vulkan 1.4 (Mesa 25.1, NVIDIA 575). Ubuntu 22.04's own Mesa 23.2 is refused: no `VK_KHR_load_store_op_none`.
+- `runtime/xb_setup_screen.cpp`: the first start's setup screen, for a controller, the keyboard or a mouse. The settings are in the game's PC Settings.
+- Left out: DLSS, Leia SR, RenHDrum's HD rumble, the launcher and the title bar's menu.
+
+Checked in a virtual PC (QEMU without hardware help, Mesa's software renderer, so about one frame a second; nothing shown on this PC): setup from the .iso
+with a virtual controller through the setup screen, then the game by itself, full screen; stepped without a window to the main menu and into a new game,
+pictures and sound level right; the AppImage by itself, unpacked in a read-only folder with a space in its name, and with RecompLauncher's variables.
+On Windows `regress.py`'s five cases pass on the same source.
+
+Not checked: a real Linux PC, a graphics card's driver, the speed there, a real controller there, RecompLauncher itself, and an achievement unlocked in play.

@@ -192,7 +192,7 @@ void menu_extra_apply(unsigned i, unsigned n)
 unsigned menu_entries(const PortMenuItem &e, std::vector<std::string> *labels)
 {
     labels->clear();
-    if (e.kind != PORT_MENU_SUBMENU) return 0;
+    if (e.kind != PORT_MENU_SUBMENU && !menu_long(e)) return 0;
     if (e.choices) {
         for (unsigned n = 0; n < e.n_choices && n < kListMax; n++) labels->push_back(e.choices[n] ? e.choices[n] : "");
         return 0;
@@ -254,7 +254,7 @@ extern "C" void port_menu_pick_poll(u32 frame)
             const PortMenuItem &e = g_extra[i];
             if (!same_label(e.menu, p.menu) || !same_label(e.label, p.label)) continue;
             int n = 0;
-            if (e.tag && e.kind == PORT_MENU_SUBMENU) {
+            if (host::menu_long(e)) {
                 std::vector<std::string> labels;
                 host::menu_entries(e, &labels);
                 if ((n = tree_pick(host::menu_tree(labels), p.tail, 0)) < 0) break;

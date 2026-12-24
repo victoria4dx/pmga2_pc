@@ -8,6 +8,8 @@
 #include <string.h>
 #include "xb.h"
 #include "xb_game.h"
+#include "xb_achieve.h"
+#include "haptics.h"
 #include "xb_wait_stats.h"   /* XB_WAIT_STATS=1: each thread's waits by the thread it waited on */
 
 #define KRNL(imp) (xb_lib_name[(imp)->lib][1] == 'b')
@@ -282,6 +284,7 @@ static DWORD WINAPI audio_clock(LPVOID p)
     /* A frame every 5.3 ms, as the console's audio interrupt calls it: a high-resolution timer, since Sleep(1) sleeps a 15.6 ms scheduler tick and the
      * frames then came three at a time, more than the game's audio thread worked between them. Far behind (a stall), the clock starts again from now
      * rather than catching up in a burst */
+    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);   /* a few microseconds of work, and a late one is heard */
     HANDLE timer = CreateWaitableTimerExW(NULL, NULL, 0x00000002u /* CREATE_WAITABLE_TIMER_HIGH_RESOLUTION */, TIMER_ALL_ACCESS);
     for (;;) {
         a.r[0] = a.sp[0] + 0x80u;

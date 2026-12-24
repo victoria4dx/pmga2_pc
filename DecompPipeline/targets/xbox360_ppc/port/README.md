@@ -43,6 +43,16 @@ The log (`OUT/run.log`) ends with `first calls`, `last calls`, `call stack` and 
   function's return register from the function's own body (`returns.analyse(..., meta=False)`): a harness meta that says `void`
   only means the judge compared no result (822c2cc8 is void there and returns 1 to a caller that reads it).
 
+- `runtime/xb_start.c`, `xb_setup.c`, `xb_setup_src.c`: the finished exe started by itself, and `--prepare`, for a game whose `xb_game.h` has the
+  `XB_START_*` lines (pmga2; any other kit exe is unchanged and wants `--image`). `EXE --prepare --game=COPY [--key=FILE | --key -] [--data-directory DIR]`
+  makes `DIR/game/` (the image and the files) from the player's own disc image or folder and needs their key only for an encrypted one; `--check` looks
+  without writing. It prints RecompLauncher's `progress`, `needs-key` and `wrong-input` lines. The data folder: `--data-directory`, else
+  `RECOMPLAUNCHER_DATA`, else `recompdata` (when set up there) or `data` beside the exe; an exe in a project's `port/build/x360` uses the project's.
+  `--no-setup` ends with code 4 instead of opening the launcher when nothing is set up. `game.json`'s `"window_app": true` links it without a console.
+- `runtime/xb_achieve.c`: the game's own achievements, kept beside its saves, and sent to RecompLauncher when it started the game (`XB_ACHIEVE_GAME` in `xb_game.h`).
+- `tools/build_linux.py`: the same game for Linux, compiled on Windows with Zig from a finished Windows build's sources. `port/base/linux/` answers the
+  Windows calls; Direct3D 11 is DXVK native. `tools/d3dcompile_table.py` compiles the run-time HLSL beforehand. `runtime/xb_setup_screen.cpp` is the setup there.
+
 ## Not here
 
 `tools/merge_check.py` (x360hw) refuses a merge when the kit's source names the Xenos register file, a PM4 parser, the eDRAM, a shader

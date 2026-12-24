@@ -20,3 +20,12 @@ keep Xenia's notice, given in full in the file's header.
 
 The COGBox-derived code is a bring-up layer (emulated hardware), off by default behind `XB_COGBOX_7E3=1` and `XB_COGBOX_RT_BIAS=1`, and listed in
 DecompPipeline's `docs/RUNTIME_TARGET.md` emulated-layers table.
+
+## Recomp Achievements (its own licence), with rcheevos and cJSON (MIT)
+
+https://github.com/elripalda/RecompAchievements, copied unchanged to `port/base/third_party/rl_achievements/`, with each part's licence in its folder. Used by
+`runtime/xb_achieve.c`. Its licence covers use in a game, not in a launcher.
+
+## Not in this repository
+
+The Linux build links DXVK native (zlib licence) and SDL3 (zlib licence); neither is copied here.

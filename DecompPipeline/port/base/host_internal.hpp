@@ -33,10 +33,15 @@ bool settings_is_json(const std::filesystem::path &file);          // an older b
 void settings_legacy(const std::filesystem::path &file);            // kept for port_settings_legacy
 void settings_set(const std::string &key, const std::string &value); // the menu's choices, kept for the next run
 
+// settings_pages.cpp, for settings_ask.cpp: a change made and the settings kept, on the thread that makes them
+int settings_step_now(int page, int row, int by);
+void settings_rest_now();
+bool settings_unwritten();
+
 // host_window.cpp, for the menu: the window's mode and the host's own preferences
 bool window_fullscreen();
 void window_set_fullscreen(bool on);
-void window_set_scale(int n); // a window N x the console's picture; 0: fit
+void window_set_scale(int n, int w = 0, int h = 0); // a window N x the console's picture; 0: fit, or w x h when given
 int window_scale();           // N, 0 for fit, -1 for a WxH size
 struct Prefs {
     bool fps_counter = false, pause_unfocused = false, mute_unfocused = false;
@@ -73,6 +78,8 @@ int mouse_option(const char *arg, const char *value);
 void *menu_tagged_popup(unsigned item);
 void menu_tagged_sync(void *bar_menu, void *opening);
 bool menu_tagged_command(unsigned id);
+bool menu_long(const PortMenuItem &e);               // an entry built that way: a tagged submenu, or a choice of more than PORT_MENU_CHOICES_MAX
+void menu_tagged_check(unsigned item, int index);    // a long choice's mark, on its value (and the popup it is in)
 // host_menu_extra.cpp: a tagged entry's labels (static or runtime) and their change count; the tree they make.
 struct MenuNode {
     std::string label;
@@ -87,6 +94,8 @@ MenuNode menu_tree(const std::vector<std::string> &labels);
 void *kbm_menu();
 void kbm_menu_sync(void *bar);
 bool kbm_menu_command(unsigned id);
+std::string button_words(const char *name); // settings_names.cpp: "LSUP" as "Left Stick Up"
+std::string key_words(const char *name);    // "KP_ENTER" as "Keypad Enter"
 
 // host_copy_button.cpp: the bar's "Copy agent prompt" icon, and the command that the icon, the Help menu's entry
 // and F9 share (a scene dump: runtime/scene_dump.c). message: true if it handled msg (then *result)
@@ -112,6 +121,13 @@ int bar_option(const char *arg, const char *value);
 // host_resolution.cpp: Display > Resolution. In a window, the window's size; in full screen, the display's modes (the
 // desktop's own by default), kept as fullscreen-mode. window_options: bar_option, then --fullscreen-mode.
 int window_options(const char *arg, const char *value);
+// The same choices as one row of a game's own menu (settings_pages.cpp): in a window fit, then the sizes the display holds; in full screen the
+// desktop's mode, then the display's. resolution_text is any thread's, the others the window's: a step is shown at once and applied at rest.
+std::string resolution_text();
+void resolution_text_sync();
+void resolution_step(int by);
+bool resolution_waiting();
+void resolution_apply();
 // host_fullscreen.cpp: Alt+Enter's switch and the output's resize, timed; --window-toggle VB,... (a test aid) and its pump
 int fullscreen_option(const char *arg, const char *value);
 void fullscreen_pump(unsigned window_id);

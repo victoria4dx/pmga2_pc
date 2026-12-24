@@ -618,7 +618,7 @@ static __forceinline u64 call_hooked(u32 target, const TcArgs *args, const XbFn 
     if (target == XB_HUD_FIT_FN) s_last_f *= xb_gpu_view_unwiden((u32)args->r[1] + 0x20u);
 #endif
 #ifdef XB_SCREEN_FN
-    if (target == XB_SCREEN_FN && (u8)args->r[4]) xb_gpu_view_screen((u32)args->r[2]);
+    if (target == XB_SCREEN_FN && (u8)args->r[4]) xb_gpu_screen_point((u32)args->r[0], (u32)args->r[1], (u32)args->r[2]);
 #endif
     return r;
 }
@@ -822,7 +822,7 @@ static u64 tc_call_slow(u32 target, const TcArgs *args)
     if (target == XB_HUD_FIT_FN) s_last_f *= xb_gpu_view_unwiden((u32)args->r[1] + 0x20u);   /* the HUD's scale from its camera's side plane: the game's own angle's */
 #endif
 #ifdef XB_SCREEN_FN
-    if (target == XB_SCREEN_FN && (u8)args->r[4]) xb_gpu_view_screen((u32)args->r[2]);   /* a world point's place on the HUD's canvas, from a widened camera */
+    if (target == XB_SCREEN_FN && (u8)args->r[4]) xb_gpu_screen_point((u32)args->r[0], (u32)args->r[1], (u32)args->r[2]);   /* a world point's place on the HUD's canvas, from a widened camera */
 #endif
 #ifdef XB_XMA_KICK_FN
     if (target == XB_XMA_KICK_FN) xb_xma_kicked((u32)args->r[0]);

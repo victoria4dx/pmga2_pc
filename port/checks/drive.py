@@ -53,6 +53,7 @@ def step(line):
     for _ in range(40):
         try:
             im = Image.open(rf'{L}\shots\live_{a:05d}.bmp').convert('RGB')
+            if '--stereo sbs' in os.environ.get('RUNARGS', ''): im.save(L + rf'\raw_{tag}.png'); im = im.crop((0, 0, im.width // 2, im.height)).resize(im.size)   # side by side: the left eye's half, the whole picture's shape again; the last whole frame kept
             if im.width * 9 < im.height * 17: c = Image.new('RGB', (1920, 540)); c.paste(im.resize((960, 540)), (480, 0)); im = c   # --aspect 16:9: the picture alone, put in the middle
             im = im.resize((1920, 540))
             break

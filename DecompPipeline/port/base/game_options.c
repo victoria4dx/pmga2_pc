@@ -50,8 +50,9 @@ extern const PortOptions port_speed_options; /* the base's own (speed.c) */
 extern const PortOptions port_state_options; /* the base's own (save_state_slots.c) */
 extern const PortOptions port_hdr_options;   /* the base's own (present_hdr.c) */
 extern const PortOptions port_stereo_options; /* the base's own (present_stereo.c) */
+extern const PortOptions port_haptics_options; /* the base's own (haptics.c) */
 
-#define MAX_OPTIONS 32
+#define MAX_OPTIONS 48
 static const char *const k_onoff[2] = {"off", "on"};
 static const PortOption *g_opt[MAX_OPTIONS];
 static int g_want[MAX_OPTIONS], g_value[MAX_OPTIONS]; /* g_want: -1 not given; g_value: a noted option's value this run */
@@ -60,10 +61,10 @@ static int g_listed, g_started;
 
 static void list(void)
 {
-    const PortOptions *tables[6] = {&port_speed_options, &port_state_options, &port_hdr_options, &port_stereo_options, &port_console_options, &port_game_options};
+    const PortOptions *tables[7] = {&port_speed_options, &port_state_options, &port_hdr_options, &port_stereo_options, &port_haptics_options, &port_console_options, &port_game_options};
     if (g_listed) return;
     g_listed = 1;
-    for (unsigned t = 0; t < 6; t++)
+    for (unsigned t = 0; t < 7; t++)
         for (unsigned i = 0; tables[t]->items && i < tables[t]->n; i++) {
             if (g_n == MAX_OPTIONS) {
                 port_log("options: more than %d, %s left out\n", MAX_OPTIONS, tables[t]->items[i].id);
@@ -181,12 +182,18 @@ OPT_FNS(0) OPT_FNS(1) OPT_FNS(2) OPT_FNS(3) OPT_FNS(4) OPT_FNS(5) OPT_FNS(6) OPT
 OPT_FNS(8) OPT_FNS(9) OPT_FNS(10) OPT_FNS(11) OPT_FNS(12) OPT_FNS(13) OPT_FNS(14) OPT_FNS(15)
 OPT_FNS(16) OPT_FNS(17) OPT_FNS(18) OPT_FNS(19) OPT_FNS(20) OPT_FNS(21) OPT_FNS(22) OPT_FNS(23)
 OPT_FNS(24) OPT_FNS(25) OPT_FNS(26) OPT_FNS(27) OPT_FNS(28) OPT_FNS(29) OPT_FNS(30) OPT_FNS(31)
+OPT_FNS(32) OPT_FNS(33) OPT_FNS(34) OPT_FNS(35) OPT_FNS(36) OPT_FNS(37) OPT_FNS(38) OPT_FNS(39)
+OPT_FNS(40) OPT_FNS(41) OPT_FNS(42) OPT_FNS(43) OPT_FNS(44) OPT_FNS(45) OPT_FNS(46) OPT_FNS(47) /* one for each of MAX_OPTIONS */
 static int (*const k_get[MAX_OPTIONS])(void) = {get0,  get1,  get2,  get3,  get4,  get5,  get6,  get7,  get8,  get9,  get10,
                                                 get11, get12, get13, get14, get15, get16, get17, get18, get19, get20, get21,
-                                                get22, get23, get24, get25, get26, get27, get28, get29, get30, get31};
+                                                get22, get23, get24, get25, get26, get27, get28, get29, get30, get31,
+                                                get32, get33, get34, get35, get36, get37, get38, get39, get40, get41, get42,
+                                                get43, get44, get45, get46, get47};
 static void (*const k_set[MAX_OPTIONS])(int) = {set0,  set1,  set2,  set3,  set4,  set5,  set6,  set7,  set8,  set9,  set10,
                                                 set11, set12, set13, set14, set15, set16, set17, set18, set19, set20, set21,
-                                                set22, set23, set24, set25, set26, set27, set28, set29, set30, set31};
+                                                set22, set23, set24, set25, set26, set27, set28, set29, set30, set31,
+                                                set32, set33, set34, set35, set36, set37, set38, set39, set40, set41, set42,
+                                                set43, set44, set45, set46, set47};
 
 const PortMenuItem *port_options_menu(unsigned *n)
 {

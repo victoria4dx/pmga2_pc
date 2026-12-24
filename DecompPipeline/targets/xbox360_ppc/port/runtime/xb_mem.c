@@ -292,6 +292,7 @@ void xb_mem_uncommit(u32 at, u32 size)
     VirtualFree(tc_base + lo, hi - lo, MEM_DECOMMIT);
 }
 
+u32 xb_image_size;   /* the image's bytes, from its load address */
 int xb_mem_init(const char *image_path, u32 load_addr)
 {
     FILE *f = NULL;
@@ -309,6 +310,7 @@ int xb_mem_init(const char *image_path, u32 load_addr)
     fseek(f, 0, SEEK_END);
     n = ftell(f);
     fseek(f, 0, SEEK_SET);
+    xb_image_size = (u32)n;
     if (!commit(load_addr, ((u32)n + 0xFFFFu) & ~0xFFFFu)) return 0;
     if (fread(tc_base + load_addr, 1, (size_t)n, f) != (size_t)n) return 0;
     fclose(f);

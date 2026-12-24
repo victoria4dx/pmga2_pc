@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=PAC-MAN and the Ghostly Adventures 2
+Comment=PC version. Needs your own copy of the Xbox 360 game
+Exec=pmga2
+Icon=pmga2_pc
+Terminal=false
+Categories=Game;ArcadeGame;

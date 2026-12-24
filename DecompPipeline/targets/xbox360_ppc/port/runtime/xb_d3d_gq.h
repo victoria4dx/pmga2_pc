@@ -151,10 +151,13 @@ static u32 gq_delta_range(u8 *out, u32 lo, u32 hi)
     u32 o, n = 0;
     for (o = lo; o < hi; o += 64u) {
         int diff;
+#ifndef XB_NO_AVX512
         if (s_gq_simd == 2) {
             __m512i x = _mm512_loadu_si512(d + o), y = _mm512_loadu_si512(s_gq_mirror + o);
             diff = _mm512_cmpneq_epi64_mask(x, y) != 0;
-        } else if (s_gq_simd == 0) {
+        } else
+#endif
+        if (s_gq_simd == 0) {
             diff = memcmp(d + o, s_gq_mirror + o, 64) != 0;
         } else {
             __m256i x0 = _mm256_loadu_si256((const __m256i *)(d + o)), y0 = _mm256_loadu_si256((const __m256i *)(s_gq_mirror + o));

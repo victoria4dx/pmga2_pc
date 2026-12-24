@@ -16,6 +16,7 @@
  * read at the top of every pass, as 821818e8 does: on the console's fixed step the same, at any other rate each pass gets its own frame's.
  * XB_NATIVE_82181A08=0 the translated route. Nearest existing: games/too_human/xb_native_th.c - the same native.json form (a speed-up there,
  * not a change of input). */
+#include <stdio.h>
 #include <windows.h>
 #include <stdlib.h>
 #include <string.h>
@@ -37,6 +38,8 @@ static int n_81a08(void)
     return m;
 }
 
+void pm_menu_tick(u32 r1);   /* xb_menu_pm.c, at the top of each pass (native.json) */
+void pm_cheat_tick(void);   /* xb_cheats_pm.c, there too */
 #include "body_82181a08.h"
 
 u64 fn_82181a08(u64 arg_r3, u64 arg_r4, u64 arg_r5, u64 arg_r6, u64 arg_r7, u64 arg_r8, u64 arg_r9, u64 arg_r10, f64 arg_f1, f64 arg_f2, f64 arg_f3, f64 arg_f4,
@@ -84,6 +87,38 @@ static int is_recorder(u32 ent)
     n[i] = 0;
     return strstr(n, "InputRecorder") != NULL;
 }
+/* XB_PATH_DUMP=<file> (bring-up): at every 15th sample of a demo's recording, each entity the scripts have set a variable of: the sample, its
+ * address, its name (48 bytes) and its first 0x480 bytes as they are, so two runs' paths can be laid side by side */
+static u32 s_path_ent[256];
+static unsigned s_path_n;
+static FILE *path_file(void)
+{
+    static FILE *f;
+    static int read;
+    if (!read && (read = 1, getenv("XB_PATH_DUMP"))) fopen_s(&f, getenv("XB_PATH_DUMP"), "wb");
+    return f;
+}
+static void path_seen(u32 ent)
+{
+    unsigned i;
+    if (!path_file()) return;
+    for (i = 0; i < s_path_n; i++)
+        if (s_path_ent[i] == ent) return;
+    if (s_path_n < 256u) s_path_ent[s_path_n++] = ent;
+}
+static void path_dump(f32 sample)
+{
+    FILE *f = path_file();
+    unsigned i, k;
+    if (!f) return;
+    for (i = 0; i < s_path_n; i++) {
+        u32 head[2];
+        memcpy(&head[0], &sample, 4), head[1] = s_path_ent[i];
+        fwrite(head, 4, 2, f);
+        for (k = 0; k < 0x480u; k++) fputc(rd8(s_path_ent[i] + k), f);
+    }
+    fflush(f);
+}
 static f64 demo_step(u64 ent, u32 at, f64 v)   /* the old plus 1 at a recorder: the old plus the frame's step over 20 */
 {
     static u32 ticks;   /* game time since the index left 0, logged every 300 samples (10 s of the recording): the proof's measure */
@@ -93,6 +128,8 @@ static f64 demo_step(u64 ent, u32 at, f64 v)   /* the old plus 1 at a recorder: 
     if (!step || (f32)v != (f32)(old + 1.0f) || !is_recorder((u32)ent)) return v;
     now = step != 20u ? (f32)(old + (f32)step / 20.0f) : (f32)v;
     if (old == 0.0f) ticks = 0;
+    if (old == 0.0f) s_path_n = 0;
+    if ((int)now / 15 > (int)old / 15) path_dump(now);
     ticks += step;
     if ((int)now / 300 > (int)old / 300)
         port_log("demo time: sample %d after %u ticks (%.2f s) of game time, frame %u, a frame's step %u\n", (int)now, ticks, ticks / 600.0, xb_frame_number(), step);
@@ -105,6 +142,7 @@ static f64 demo_step(u64 ent, u32 at, f64 v)   /* the old plus 1 at a recorder: 
  * The height's reach (slot 5) is the script's. Cylindria (CHAR_CF_CylindriaN, Cyli Skies) has the same variable but already flies past the 16:9
  * edges with it; doubled, she ran into a dome the script keeps out of her way and lost all her hearts, so hers is left alone. XB_FLIGHT_REACH=0 the script's at any shape */
 double xb_gpu_view_shape(void);
+void pm_flying(u32 entity);   /* xb_triggers_pm.c */
 static f64 flight_reach(u64 ent, u64 id, f64 v)
 {
     static int on = -1;
@@ -113,6 +151,7 @@ static f64 flight_reach(u64 ent, u64 id, f64 v)
     f64 k;
     unsigned i;
     if (rd32((u32)id + 4u) != 0x496b0004u) return v;
+    pm_flying((u32)ent);
     if (on < 0) on = !(getenv("XB_FLIGHT_REACH") && getenv("XB_FLIGHT_REACH")[0] == '0');
     if (!on || (k = xb_gpu_view_shape()) == 1.0) return v;
     for (i = 0; who[i]; i++)
@@ -138,10 +177,12 @@ static void var_log(u64 ent, u64 id, u32 table, u32 slot, f64 v)
     n++;
     port_log("var: %s id %08x %08x table %u slot %u = %g, frame %u\n", name, rd32((u32)id), rd32((u32)id + 4u), table, slot, v, xb_frame_number());
 }
+f64 pm_cheat_health(u32 id, u32 at, f64 v);   /* xb_cheats_pm.c: infinite health */
 static f64 set_var(u64 ent, u64 id, u32 table, u32 slot, u32 at, f64 v)   /* the value the script's "set" writes at at (native.json's edit of the body) */
 {
     var_log(ent, id, table, slot, v);
-    return flight_reach(ent, id, demo_step(ent, at, v));
+    path_seen((u32)ent);
+    return pm_cheat_health((u32)id, at, flight_reach(ent, id, demo_step(ent, at, v)));
 }
 #include "body_8226fbf8.h"
 

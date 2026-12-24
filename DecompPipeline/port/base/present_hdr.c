@@ -40,6 +40,7 @@ const PortOptions port_hdr_options = {k_options, 1u};   /* the base's own (game_
 
 static float g_peak = 1000.0f, g_paper = 200.0f;
 static int g_peak_set, g_paper_set;   /* given on the command line: the settings file's later changes still apply */
+float gfx_hdr_nits(int paper) { return paper ? g_paper : g_peak; }
 static int g_on;                      /* the swap chain is scRGB now (headless: the path is taken for the check) */
 static int g_native;                  /* the console draws the game's own light past 1.0 while HDR is on (gfx_hdr_native) */
 static int g_display_hdr = -1;        /* the window's display has Windows' HDR on: -1 not asked */

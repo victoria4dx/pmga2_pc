@@ -287,7 +287,7 @@ const char *port_settings_legacy(void);
  * same point (live, for a recording made before the game read it). name: up to 23 characters. Inside an in-between
  * frame nothing is kept: read it from the tick. */
 int port_play_option(const char *name, int live);
-void host_pad_rumble(u32 player, u32 strength, u32 ms); /* player 0..7's motors, 0..65535 for ms; 0 stops */
+void host_pad_rumble(u32 player, u32 strength, u32 ms); /* player 0..7's motors alike, 0..65535 for ms; 0 stops (haptics.h: each motor, triggers, moments) */
 /* host_menu.cpp: Display > Full screen and Display > Frame-rate counter, for a game whose own options screen shows them
  * (a native game's): the same as choosing the menu entry, kept the same way. */
 int port_fullscreen(void);

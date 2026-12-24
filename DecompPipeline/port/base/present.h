@@ -137,7 +137,8 @@ int gfx_tex_copy(GfxTex *g, ID3D11Texture2D *src, u32 w, u32 h); /* present_devi
 int gfx_shaders(const char *hlsl, const char *name, ID3D11VertexShader **vs, ID3D11PixelShader **ps);
 
 /* present_hdr.c: HDR output (Display > HDR output, hdr-peak-nits, hdr-paper-white) */
-int gfx_hdr_option(const char *arg, const char *value); /* --hdr-peak-nits N, --hdr-paper-white N */
+int gfx_hdr_option(const char *arg, const char *value); /* --hdr-peak-nits N, --hdr-paper-white N; a menu too, while the game runs */
+float gfx_hdr_nits(int paper);      /* the peak now, or the paper white */
 int gfx_hdr_wanted(void);           /* the option is on */
 int gfx_hdr_on(void);               /* the swap chain is scRGB FP16 now */
 DXGI_FORMAT gfx_hdr_format(void);   /* the swap chain's format for that */
@@ -149,13 +150,22 @@ void gfx_hdr_native(int on);        /* a console that draws the game's own light
 DXGI_FORMAT gfx_hdr_frame_format(void); /* the frame's format: FP16 while HDR is on for such a console, else 8-bit */
 
 /* present_stereo.c: stereoscopic 3D (Display > 3D output, stereo-depth, stereo-convergence); present_sr.cpp: Leia SR displays */
-int gfx_stereo_option(const char *arg, const char *value); /* --stereo-depth N, --stereo-convergence N (0 to 100) */
+enum { GFX_STEREO_DEPTH, GFX_STEREO_CONVERGENCE, GFX_STEREO_STRENGTH, GFX_STEREO_HUD };   /* the numbers the hotkeys move */
+int gfx_stereo_step(int which, int by);  /* one of them moved: the new number, -1 at its end already */
+void gfx_stereo_keep(int which);         /* and written to the settings */
+int gfx_stereo_auto(void);               /* automatic convergence is on: the console moves the screen's plane with what the camera sees */
 void gfx_stereo_capable(int on);    /* a console that draws a second eye: the menu's 3D entries are not greyed */
 int gfx_stereo_mode(void);          /* 0 off, 1 side by side, 2 over and under, 3 a Leia SR display (side by side, woven) */
-float gfx_stereo_separation(void);  /* each eye's shift at infinity in clip units (the eye's picture 2 across) */
+float gfx_stereo_separation(void);  /* each eye's shift at infinity in clip units (the eye's picture 2 across), where the depth setting holds nothing back */
+float gfx_stereo_limit(void);       /* the most that shift may be for the farthest thing in view */
+float gfx_stereo_hud(void);         /* each eye's shift of the HUD, in front of the screen */
+int gfx_stereo_act(void);           /* a Leia SR display's anti-crosstalk: 0 its own setting, 1 off, 2 static, 3 dynamic */
+float gfx_stereo_contrast(void);    /* and its contrast, 0.5 to 1 (1: its own setting) */
 float gfx_stereo_convergence(void); /* the screen plane's distance in the game's camera units */
-void gfx_stereo_numbers(float *depth, float *conv); /* the settings' 0..100 numbers */
+void gfx_stereo_numbers(float *strength, float *depth, float *conv); /* the settings' 0..100 numbers */
 void gfx_stereo_rect(int mode, int eye, float ar, float r[4]); /* an eye's x, y, w, h in the frame for a picture of shape ar */
+ID3D11RenderTargetView *gfx_stereo_views(void);     /* present_sr.cpp: a Leia SR display's two pictures at full size, side by side (2 x frame_w, frame_h), for the console to
+                                                     * draw beside the frame's own; NULL when nothing takes them */
 int gfx_stereo_weave(ID3D11RenderTargetView *back); /* present.c show_inner: a Leia SR display's weave of the frame; 0 shows it as before */
 void gfx_stereo_check(void);        /* headless with --stereo leia: the SR platform loaded and its context made once, logged */
 

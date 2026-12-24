@@ -13,6 +13,7 @@
 #include "scene_json.h"
 #include "scene_dump.h"
 #include "present.h"
+#include "xb_setup.h"
 
 #include "xb_game.h"
 
@@ -23,7 +24,7 @@
  * memory ran out (likely its time-outs passing at once; not proven). A dump replays on the real clock instead and says so */
 const PortConsole port_console = {"xbox360", "Xbox 360", XB_GAME_NAME, "xbox360 kit 1", 1280u, 720u, 60u, PORT_CONSOLE_FCAP, 2u,
                                   "its guest threads run on the host's threads, so the fixed clock does not give the same run (on it the movie player "
-                                  "started over and over in frame 2 until guest memory ran out)"};
+                                  "started over and over in frame 2 until guest memory ran out)", xb_start};
 
 /* ---- the kit's options (base/game_options.c gives each its menu entry, settings key and --flag), for a game whose xb_game.h names what they need ----
  * frame-rate: the frames a second the game steps at (xb_main.c frame_rate), for a game that steps a fixed time a frame from a word the kit can set
@@ -60,7 +61,13 @@ static const char *const k_dlss_word[] = {"off", "dlaa", "quality", "balanced", 
 static const char *const k_hudl_label[] = {"&Centred 16:9 (the original)", "At the &screen's edges"};
 static const char *const k_hudl_word[] = {"centred", "edges"};
 #endif
+static const char *const k_spk_label[] = {"&Automatic", "&Stereo", "&Four speakers", "&5.1", "&7.1"}, *const k_spk_word[] = {"auto", "stereo", "quad", "5.1", "7.1"};
+static const char *const k_sub_label[] = {"&Off", "&Low", "&Normal", "&High"}, *const k_sub_word[] = {"off", "low", "normal", "high"};
 static const PortOption k_kit_options[] = {
+    /* the speakers a game's own 5.1 mix goes to (xb_sound_out.c), live; automatic: as many as the sound device has. The user, 2026-12-23: "make sure
+     * C/LFE and surround channels get used fully" */
+    {"speakers", "Audio", "S&peakers", PORT_MENU_CHOICE, k_spk_label, k_spk_word, 5u, 0u, 1u, 0u, NULL},
+    {"subwoofer", "Audio", "Sub&woofer level", PORT_MENU_CHOICE, k_sub_label, k_sub_word, 4u, 2u, 2u, 0u, NULL},
 #ifdef XB_FRAME_TICKS_VAR
     {"frame-rate", "Display", "&Game frame rate (from the next start)", PORT_MENU_CHOICE, k_rate_label, k_rate_word, 4u, 1u, 0u, PORT_OPTION_NOTE, NULL},
     /* even-step: at the unlimited rate one step for every frame, the frames paced to it (xb_main.c even_step_pace), as the console's; off, each frame
@@ -207,9 +214,14 @@ const PortAction *console_actions(unsigned *count)
     return k_actions;
 }
 
-static struct { HostPad pad; u32 held; } s_pads[HOST_PADS];
+static struct { HostPad pad; u32 held, extra; } s_pads[HOST_PADS];
 static u32 s_pads_there = 1u;
+int (*xb_pads_watch)(const XbPadState *p);   /* xb.h */
+static int s_pads_kept;                      /* its answer: every pad reads as let go until the next sample */
 int xb_padlog_on(void);   /* xb_call.c */
+
+/* The analog value when the host trigger is what is held, all of it for a button given its place */
+static u8 trigger_of(u32 user, int act, u8 value) { return s_pads[user].held >> act & 1u ? (value ? value : 255u) : 0u; }
 
 void xb_pads_poll(void)
 {
@@ -241,8 +253,23 @@ void xb_pads_poll(void)
         s_pads[p].pad = pad[p];
         b.x = b.y = 0;
         s_pads[p].held = host_actions(&b);
+#ifdef XB_GAME_PAD   /* xb_game.h: the game's own say, buttons pressed for a trigger */
+        s_pads[p].extra = there >> p & 1u ? XB_GAME_PAD(p, trigger_of(p, ACT_LT, pad[p].l), trigger_of(p, ACT_RT, pad[p].r)) : 0u;
+#endif
     }
     s_pads_there = there;
+    if (xb_pads_watch) {
+        XbPadState all, one;
+        memset(&all, 0, sizeof all);
+        s_pads_kept = 0;
+        for (u32 u = 0; u < HOST_PADS; u++) {
+            if (!xb_pad_state(u, &one)) continue;
+            all.buttons |= one.buttons;
+            if (abs(one.lx) > abs(all.lx)) all.lx = one.lx;
+            if (abs(one.ly) > abs(all.ly)) all.ly = one.ly;
+        }
+        s_pads_kept = xb_pads_watch(&all);
+    }
 }
 
 int xb_pads_touched(void)
@@ -267,13 +294,17 @@ int xb_pad_state(u32 user, XbPadState *out)
         return 1;
     }
     if (user >= HOST_PADS || !(s_pads_there >> user & 1u)) return 0;
+    if (s_pads_kept) {
+        memset(out, 0, sizeof *out);
+        return 1;
+    }
     pad = &s_pads[user].pad;
     held = s_pads[user].held;
-    out->buttons = 0;
+    out->buttons = (u16)s_pads[user].extra;
     for (unsigned i = 0; i < ACT_BUTTONS; i++)
         if (held >> i & 1u) out->buttons |= k_xinput[i];
-    out->lt = held >> ACT_LT & 1u ? (pad->l ? pad->l : 255u) : 0u; /* the analog value when the host trigger is what is held */
-    out->rt = held >> ACT_RT & 1u ? (pad->r ? pad->r : 255u) : 0u;
+    out->lt = trigger_of(user, ACT_LT, pad->l);
+    out->rt = trigger_of(user, ACT_RT, pad->r);
     out->lx = stick_of(pad->x);
     /* HostPad: negative is up; XInput: positive is up. Negated in int and clamped: a stick fully up (-128, -32768) negated in 16 bits stayed
      * -32768, fully down, and walked pmga2's Pac-Man backwards when pushed forward (2026-12-05) */

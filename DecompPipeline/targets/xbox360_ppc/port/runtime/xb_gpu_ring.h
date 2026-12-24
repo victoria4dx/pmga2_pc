@@ -10,9 +10,13 @@ static volatile LONG s_const_epoch[2];   /* XB_CONST_DIRTY: writes of s_const (x
 #define RING_BYTES (4u << 20)
 static ID3D11Buffer *s_ring;
 static ID3D11DeviceContext1 *s_ctx1;
-static UINT s_ring_at = RING_BYTES, s_cb_first[2], s_kit_first;
-static int s_ring_discard = 1, s_kit_have;
-static u32 s_kit_last[60];   /* XB_SET_FILTER: the kit's registers last sent (240 bytes: xb_eye, 3D output, is the last) */
+static UINT s_ring_at = RING_BYTES, s_cb_first[2];
+static int s_ring_discard = 1;
+static struct { UINT first; int have; u32 last[60]; } s_kit_of[2];   /* XB_SET_FILTER: the kit's registers last sent (240 bytes: xb_eye, 3D output, is the last), for
+                                                                      * the immediate context and the right eye's list (xb_gpu_eyerun.h) */
+#define s_kit_first s_kit_of[s_er_side].first
+#define s_kit_have s_kit_of[s_er_side].have
+#define s_kit_last s_kit_of[s_er_side].last
 
 static int cb_ring_on(void)
 {
@@ -46,12 +50,14 @@ static int cb_ring_on(void)
     return on;
 }
 
+#define RING_DRAW (2u * 256u * 16u + 256u)   /* a draw's blocks at most */
 /* Room for a draw's blocks before any is written: a discard leaves no earlier block in the ring, so each is written again */
 static void ring_room(UINT need)
 {
     if (!cb_ring_on() || s_ring_at + need <= RING_BYTES) return;
+    er_join("the constant ring is full");   /* the recorded draws read the blocks the discard lets go */
     s_ring_at = 0, s_ring_discard = 1;
-    s_const_dirty[0] = s_const_dirty[1] = 1, s_kit_have = 0;
+    s_const_dirty[0] = s_const_dirty[1] = 1, s_kit_of[0].have = s_kit_of[1].have = 0;
 }
 
 /* XB_RING_ONE_MAP (on unless 0): a draw's blocks (up to three: the vertex and pixel constants and the kit's registers) written under one map of
@@ -71,19 +77,19 @@ static UINT ring_put(const void *p, UINT n)
     D3D11_MAPPED_SUBRESOURCE m;
     UINT at = s_ring_at;
     if (!s_ring_map) {
-        if (FAILED(ID3D11DeviceContext_Map(s_ctx, (ID3D11Resource *)s_ring, 0, s_ring_discard ? D3D11_MAP_WRITE_DISCARD : D3D11_MAP_WRITE_NO_OVERWRITE, 0, &m))) return ~0u;
+        if (FAILED(ID3D11DeviceContext_Map(s_ictx, (ID3D11Resource *)s_ring, 0, s_ring_discard ? D3D11_MAP_WRITE_DISCARD : D3D11_MAP_WRITE_NO_OVERWRITE, 0, &m))) return ~0u;
         s_ring_discard = 0;
         s_ring_map = (unsigned char *)m.pData;
     }
     memcpy(s_ring_map + at, p, n);
-    if (!ring_one_map()) ID3D11DeviceContext_Unmap(s_ctx, (ID3D11Resource *)s_ring, 0), s_ring_map = 0;
+    if (!ring_one_map()) ID3D11DeviceContext_Unmap(s_ictx, (ID3D11Resource *)s_ring, 0), s_ring_map = 0;
     s_ring_at += (n + 255u) & ~255u;
     return at;
 }
 
 static void ring_unmap(void)   /* before the blocks are bound and drawn with */
 {
-    if (s_ring_map) ID3D11DeviceContext_Unmap(s_ctx, (ID3D11Resource *)s_ring, 0), s_ring_map = 0;
+    if (s_ring_map) ID3D11DeviceContext_Unmap(s_ictx, (ID3D11Resource *)s_ring, 0), s_ring_map = 0;
 }
 
 /* A constant buffer slot (num 0: a whole buffer, the old call), not set again when the filter knows it holds that already */

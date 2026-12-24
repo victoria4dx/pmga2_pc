@@ -601,6 +601,7 @@ static ID3D11RasterizerState *raster_for_draw(void)
 }
 
 static float s_hud[4];   /* this draw's HUD map, xb_hud (xb_gpu_bind.h hud_fit; 0: none) */
+static float s_hud_keep = 1.0f;   /* 3D output: a HUD piece drawn this much smaller, for the strip the present cuts off (xb_gpu_eyehud.h) */
 static int s_hud_clip;   /* this draw is a HUD piece clipped to the 16:9 canvas (hud_fit) */
 
 /* Render state 200 (D3DRS_SCISSORTESTENABLE) on, with a rectangle given (xb_gpu_scissor): the draw is clipped to the game's scissor rectangle, scaled
@@ -620,9 +621,9 @@ static int scissor_for_draw(D3D11_RECT *rc)
         rc->bottom = (LONG)((float)s_sc.b * scale_y(s_vp.w) + 0.5f);
     }
     if (s_hud_clip) {   /* a HUD piece past the 16:9 canvas (xb_gpu_bind.h hud_fit): clipped to the canvas in the middle of the viewport */
-        float sx = scale_x(s_vp.w), sy = scale_y(s_vp.w), vx = s_vp.x * sx, vy = s_vp.y * sy, vw = s_vp.w * sx, vh = s_vp.h * sy;
-        LONG l = (LONG)(vx + vw * 0.5f * (1.0f - s_view[2]) + 0.5f), r = (LONG)(vx + vw * 0.5f * (1.0f + s_view[2]) + 0.5f);
-        LONG t = (LONG)(vy + vh * 0.5f * (1.0f - s_view[3]) + 0.5f), b = (LONG)(vy + vh * 0.5f * (1.0f + s_view[3]) + 0.5f);
+        float sx = scale_x(s_vp.w), sy = scale_y(s_vp.w), vx = s_vp.x * sx, vy = s_vp.y * sy, vw = s_vp.w * sx, vh = s_vp.h * sy, kx = s_view[2] * s_hud_keep, ky = s_view[3] * s_hud_keep;
+        LONG l = (LONG)(vx + vw * 0.5f * (1.0f - kx) + 0.5f), r = (LONG)(vx + vw * 0.5f * (1.0f + kx) + 0.5f);
+        LONG t = (LONG)(vy + vh * 0.5f * (1.0f - ky) + 0.5f), b = (LONG)(vy + vh * 0.5f * (1.0f + ky) + 0.5f);
         if (!game) rc->left = l, rc->top = t, rc->right = r, rc->bottom = b;
         else {
             if (rc->left < l) rc->left = l;
@@ -832,6 +833,7 @@ static unsigned char *tex_read(ID3D11Texture2D *tex, int whole, unsigned *pw, un
             s_reg.st = st, s_reg.sw = *pw, s_reg.sh = *ph, s_reg.sf = fmt;
         }
     } else st = s_reg.st;
+    er_join("a readback");
     ID3D11DeviceContext_CopySubresourceRegion(s_ctx, (ID3D11Resource *)st, 0, 0, 0, 0, (ID3D11Resource *)tex, 0, &b);
     if (SUCCEEDED(ID3D11DeviceContext_Map(s_ctx, (ID3D11Resource *)st, 0, D3D11_MAP_READ, 0, &m))) {
         out = (unsigned char *)malloc((size_t)*pw * *ph * bpp);
@@ -1055,6 +1057,7 @@ static void ps_output_diag(void)
  * index buffer kept at ikeep as the vertex buffer at keep). A strip's cut index (all ones) is never one of them: rows are under 2^24 */
 #include "xb_gpu_vbring.h"   /* XB_VB_RING: an unkept draw's vertices in one dynamic buffer, bound at their offset */
 #include "xb_gpu_bind.h"   /* draw_bind, draw_issue: a draw's constants, states and call, the play path or the old */
+#include "xb_gpu_eyehud.h" /* 3D output: the HUD's and the menus' distance */
 #include "xb_gpu_ab.h"     /* XB_DRAW_AB: a draw made both ways and its pictures compared */
 
 static void gpu_draw(unsigned prim, unsigned nverts, unsigned nattr, const float *vdata, void **keep, unsigned nrows, const u32 *idx, void **ikeep)
@@ -1065,7 +1068,7 @@ static void gpu_draw(unsigned prim, unsigned nverts, unsigned nattr, const float
     D3D11_SUBRESOURCE_DATA sr;
     ID3D11Buffer *vb = 0, *ixb = 0;
     unsigned i, stride = nattr * 16;
-    int sf, eyes;
+    int sf, eyes, runs;
 
     gpu_init();
     {   /* XB_SKIP_PS=hex[,hex...] (bring-up): draws with those pixel shaders are left out on frames whose (frame / 20) is odd, so dumps show them with and without */
@@ -1168,7 +1171,7 @@ static void gpu_draw(unsigned prim, unsigned nverts, unsigned nattr, const float
         }
     }
 
-    hud_fit(nrows, nattr, vdata);   /* a HUD piece in a frame of another shape: stretched or clipped (xb_gpu_bind.h) */
+    hud_fit(nrows, nattr, vdata), eh_piece(nrows, nattr, vdata);   /* and its place in 3D (xb_gpu_eyehud.h); a HUD piece in a frame of another shape: stretched or clipped (xb_gpu_bind.h) */
     if (s_hud_hide) {   /* the HUD option off and a piece of the HUD's scene: not drawn */
         s_hud_hide = 0;
         if (!keep && vb != s_vbring) ID3D11Buffer_Release(vb);
@@ -1177,7 +1180,10 @@ static void gpu_draw(unsigned prim, unsigned nverts, unsigned nattr, const float
         return;
     }
     eyes = st_eye_draw();   /* 3D output: a draw into the frame's targets is made for each eye, alternately which first (xb_gpu_stereo.h) */
-    if (eyes) st_eye((int)(s_st_flip & 1u), vsd, psd);
+    runs = eyes && er_on();   /* the right eye's draw recorded, executed with its run (xb_gpu_eyerun.h) */
+    if (!runs) er_join("a draw one eye makes");
+    else ring_room(2u * RING_DRAW);   /* both eyes' blocks: no wrap between them */
+    if (eyes) st_eye(runs ? 0 : (int)(s_st_flip & 1u), vsd, psd);
     hb_before_draw();   /* native HDR: the frame's first UI draw splits its target's light over paper white into the high-brightness buffer (xb_gpu_hb.h) */
     sf = draw_bind(0, vs, ps, psd, vb, stride, prim);   /* constants and states (xb_gpu_bind.h) */
     if (zlog_frame()) {
@@ -1267,11 +1273,13 @@ static void gpu_draw(unsigned prim, unsigned nverts, unsigned nattr, const float
         if (made) ID3D11Buffer_Release(made);
     } else draw_issue(sf, 0, ixb, nverts);
     if (eyes) {   /* 3D output: the other eye, into its twins, with its shift and matrices */
-        st_eye(!(s_st_flip & 1u), vsd, psd);
+        st_eye(runs ? 1 : !(s_st_flip & 1u), vsd, psd);
+        if (runs) er_side(1);
         hb_before_draw();
         sf = draw_bind(0, vs, ps, psd, vb, stride, prim);
         if (psd) hb_draw(ixb, nverts);
         draw_issue(sf, 0, ixb, nverts);
+        if (runs) er_side(0), s_er_n++, s_er_draws++;
         st_done(), s_st_flip++, s_st_draws++;
     }
     fcap_draw_after();
@@ -1280,7 +1288,7 @@ static void gpu_draw(unsigned prim, unsigned nverts, unsigned nattr, const float
     s_vb_off = 0;
     if (ixb && !ikeep) ID3D11Buffer_Release(ixb);
     if (s_ps_diag_out) s_ps_diag_out = 0, ps_output_diag();
-    s_hud[0] = s_hud[1] = s_hud[2] = s_hud[3] = 0.0f, s_hud_clip = 0;
+    s_hud[0] = s_hud[1] = s_hud[2] = s_hud[3] = 0.0f, s_hud_clip = 0, s_hud_keep = 1.0f;
     if (psd && xb_edram_on())   /* XB_EDRAM: each target whose write mask lets a channel through is now the newest writer of its tiles */
         for (i = 0; i < 4; i++)
             if (s_target[i] && (xb_rs(212 + 4 * i) & 15)) xb_edram_written(s_target[i]);
@@ -1312,6 +1320,7 @@ int xb_gpu_draw_nothing(void)
 static void resolve_one(XbHostTex *src, XbHostTex *dst, int exp_bias, int first);
 void xb_gpu_resolve(XbHostTex *src, XbHostTex *dst, int exp_bias)
 {
+    er_join("a resolve");
     resolve_one(src, dst, exp_bias, 1);
     if (s_st_on && !s_st_right && src && dst && (st_has(src) || st_has(dst)) && st_twin(dst))   /* 3D output: the right eye's picture into the twin */
         st_enter(), resolve_one(src, dst, exp_bias, 0), st_leave();
@@ -1346,6 +1355,7 @@ static void resolve_one(XbHostTex *src, XbHostTex *dst, int exp_bias, int first)
         d0 = s_draws;
     }   /* MSAA: the source's twin resolved into it; the destination's single-sampled picture is the newer */
     if (first) fcap_resolve(src, dst, exp_bias);
+    if (src->depth) s_ac_res = dst;   /* 3D output's automatic convergence (xb_gpu_autoconv.h) */
     hb_resolved(src, dst);   /* native HDR: a resolve of a split target is the picture the high-brightness buffer goes with (xb_gpu_hb.h) */
     {   /* a target is rounded up to its tiles (the first such, 82093a98's texture at the object +256, is the frame's size and the target taller): the part both have */
         D3D11_BOX box;
@@ -1458,12 +1468,14 @@ static void resolve_one(XbHostTex *src, XbHostTex *dst, int exp_bias, int first)
 /* Show the game's frame: the first bound target, letterboxed in the output, never stretched. */
 void xb_gpu_present(XbHostTex *src)
 {
-    D3D11_VIEWPORT vp;
+    D3D11_VIEWPORT vp, full;
+    ID3D11RenderTargetView *views;
     float clear[4] = {0, 0, 0, 1};
     float ar, w, h;
     ID3D11ShaderResourceView *srv, *hb;
     int e, eyes;
     gpu_init();
+    er_frame();
     ar = s_wide ? (float)s_tgt_w / (float)s_tgt_h : (float)s_game_w / (float)s_game_h;   /* the frame's own shape when it fills another shape (s_wide) */
     xb_gpu_filter_reset();   /* XB_SET_FILTER: showing the frame (and the base's window) binds states of its own */
     if (GetCurrentThreadId() != s_gfx_thread) xb_stop("d3d_thread", "a frame shown from another thread than the window's", 0);
@@ -1484,6 +1496,7 @@ void xb_gpu_present(XbHostTex *src)
     vp.Height = h;
     vp.MinDepth = 0;
     vp.MaxDepth = 1;
+    full = vp;
     if (s_resize_trace > 0) {
         s_resize_trace--;
         port_log("resize trace: frame %u shown from a %ux%u texture into the %ux%u frame (output %ux%u), viewport %g %g %gx%g\n", s_frames, src->w, src->h, g_gfx.frame_w, g_gfx.frame_h, g_gfx.out_w, g_gfx.out_h,
@@ -1514,15 +1527,18 @@ void xb_gpu_present(XbHostTex *src)
         ID3D11DeviceContext_PSSetShader(s_ctx, gfx_hdr_frame_format() == DXGI_FORMAT_R16G16B16A16_FLOAT ? s_blitx_ps : s_blit_ps, 0, 0);
     }
     eyes = s_st_on && st_has(src);   /* 3D output: each eye's picture into its half of the frame (base/present_stereo.c gfx_stereo_rect) */
+    views = gfx_stereo_views();
+    if (!eyes) views = 0;
     for (e = 0; e < (eyes ? 2 : 1); e++) {
+        D3D11_RECT sc;
+        float z = 1.0f;
         if (eyes) {
             float r[4];
-            D3D11_RECT sc;
-            float z = 1.0f / (1.0f - (s_st_sep < 0.5f ? s_st_sep : 0.5f));
+            z = 1.0f / (1.0f - (s_st_sep_max < 0.5f ? s_st_sep_max : 0.5f));
             gfx_stereo_rect(s_st_mode, e, ar, r);
             /* each eye's picture enlarged by 1 / (1 - the shift at infinity) and cut at its part of the frame: the strip at its inner edge,
              * which only the moved camera sees, is outside the game's own view and its shadow maps (lit there as if in shadow), so it is not
-             * shown; the same share is cut from every side, so the picture keeps its shape (3.3% larger at depth 50, 6.9% at 100) */
+             * shown; the same share is cut from every side, so the picture keeps its shape (3.4% larger at strength 50, 6.9% at 100). The strip goes by the settings, not by the view's own shift: the picture would breathe */
             sc.left = (LONG)(r[0] + 0.5f), sc.top = (LONG)(r[1] + 0.5f), sc.right = (LONG)(r[0] + r[2] + 0.5f), sc.bottom = (LONG)(r[1] + r[3] + 0.5f);
             vp.Width = r[2] * z, vp.Height = r[3] * z, vp.TopLeftX = r[0] - (vp.Width - r[2]) * 0.5f, vp.TopLeftY = r[1] - (vp.Height - r[3]) * 0.5f;
             ID3D11DeviceContext_RSSetState(s_ctx, s_raster_scissor);
@@ -1534,6 +1550,18 @@ void xb_gpu_present(XbHostTex *src)
             ID3D11DeviceContext_PSSetShaderResources(s_ctx, 1, 1, &hb);
         }
         ID3D11DeviceContext_Draw(s_ctx, 3, 0);
+        if (views) {   /* a Leia SR display: the same picture at full size for its weaver (base/present_sr.cpp), the two side by side */
+            sc.left = (LONG)((float)e * (float)g_gfx.frame_w + full.TopLeftX + 0.5f), sc.top = (LONG)(full.TopLeftY + 0.5f);
+            sc.right = sc.left + (LONG)(full.Width + 0.5f), sc.bottom = sc.top + (LONG)(full.Height + 0.5f);
+            vp.Width = full.Width * z, vp.Height = full.Height * z;
+            vp.TopLeftX = (float)e * (float)g_gfx.frame_w + full.TopLeftX - (vp.Width - full.Width) * 0.5f, vp.TopLeftY = full.TopLeftY - (vp.Height - full.Height) * 0.5f;
+            ID3D11DeviceContext_OMSetRenderTargets(s_ctx, 1, &views, 0);
+            if (!e) ID3D11DeviceContext_ClearRenderTargetView(s_ctx, views, clear);
+            ID3D11DeviceContext_RSSetScissorRects(s_ctx, 1, &sc);
+            ID3D11DeviceContext_RSSetViewports(s_ctx, 1, &vp);
+            ID3D11DeviceContext_Draw(s_ctx, 3, 0);
+            ID3D11DeviceContext_OMSetRenderTargets(s_ctx, 1, &g_gfx.frame_rtv, 0);
+        }
     }
     st_leave();
     srv = 0;
@@ -1543,7 +1571,7 @@ void xb_gpu_present(XbHostTex *src)
         present_show();
         gfx_pump();
     } else
-        gfx_hdr_check(), gfx_stereo_check();   /* --hdr on in a headless run: the base's HDR pass drawn off screen once and logged in nits; --stereo leia: the SR platform loaded once */
+        port_settings_pump(), gfx_hdr_check(), gfx_stereo_check();   /* a change made in the game's own settings menu, as gfx_pump makes it; --hdr on in a headless run: the base's HDR pass drawn off screen once and logged in nits; --stereo leia: the SR platform loaded once */
     gpu_time_frame();   /* XB_GPU_TIME (xb_gpu_time.h) */
     gpu_ahead_frame();   /* the GPU at most XB_GPU_AHEAD frames behind (xb_gpu_ahead.h): no frame drawn and then dropped */
     window_frame_shown();
@@ -1559,6 +1587,7 @@ void xb_gpu_present(XbHostTex *src)
     }
 #endif
     s_frames++, s_draws_last = s_draws - s_draws0, s_draws0 = s_draws;
+    ac_frame();   /* 3D output's automatic convergence: this frame's depths measured (xb_gpu_autoconv.h) */
     st_frame();   /* 3D output: the menu's choice and numbers for the next frame (xb_gpu_stereo.h) */
     {   /* every 5 s: the game's frames a second, the draws of a frame and the longest time between two frames (the numbers a headless run has no "gfx:" line for) */
         static LARGE_INTEGER was, last;
@@ -1571,9 +1600,10 @@ void xb_gpu_present(XbHostTex *src)
         if (!was.QuadPart) was = now, f_was = s_frames, d_was = s_draws, n_was = s_draws_nothing, u_was = s_up_verts;
         else if (now.QuadPart - was.QuadPart >= 5 * hz.QuadPart && s_frames > f_was) {
             double sec = (double)(now.QuadPart - was.QuadPart) / (double)hz.QuadPart;
-            char gt[256];
+            char gt[640];
             gpu_time_line(gt, sizeof gt);
             gpu_ahead_line(gt + strlen(gt), sizeof gt - strlen(gt));
+            er_line(gt + strlen(gt), sizeof gt - strlen(gt));
             port_log("d3d frames: %.1f a second over %.1f s to frame %u, %u draws a frame (%u of them change nothing and are left), %u vertices uploaded a frame, longest frame %.1f ms, draw shortcuts %s%s\n",
                      (s_frames - f_was) / sec, sec, s_frames, (s_draws - d_was) / (s_frames - f_was), (s_draws_nothing - n_was) / (s_frames - f_was), (s_up_verts - u_was) / (s_frames - f_was), longest, xb_draw_fast() ? "on" : "off (XB_DRAW_FAST=0)", gt);
             was = now, f_was = s_frames, d_was = s_draws, n_was = s_draws_nothing, u_was = s_up_verts, longest = 0;
@@ -1608,6 +1638,7 @@ static int dump_tex(ID3D11Texture2D *tex, const char *path)
     d.BindFlags = 0;
     d.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
     if (FAILED(ID3D11Device_CreateTexture2D(s_dev, &d, 0, &st))) return 0;
+    er_join("a readback");
     ID3D11DeviceContext_CopyResource(s_ctx, (ID3D11Resource *)st, (ID3D11Resource *)tex);
     if (FAILED(ID3D11DeviceContext_Map(s_ctx, (ID3D11Resource *)st, 0, D3D11_MAP_READ, 0, &m))) {
         ID3D11Texture2D_Release(st);

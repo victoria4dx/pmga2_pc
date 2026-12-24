@@ -1,9 +1,10 @@
 /* The host's gamepads and joysticks for input.c (split from it at the 400-line cap, no change in behaviour): SDL's
  * gamepad side, the open devices (looked for about once a second, so one plugged in later is picked up; each opened
- * is logged, one that will not open is logged once), rumble, and which modern buttons a player's controllers have.
+ * is logged, one that will not open is logged once), and which modern buttons a player's controllers have.
  * Which player a device is, and reading it, stay in input.c. */
 #include <stdio.h>
 #include "console.h"
+#include "haptics.h"
 #include "host.h"
 #include "input_priv.h"
 #if __has_include("port_config.h")
@@ -76,6 +77,7 @@ void input_scan_devices(int pads_max)
             continue;
         }
         port_log("input: device %u disconnected\n", (unsigned)d->id);
+        haptics_closing(d->pad);
         if (d->pad) SDL_CloseGamepad(d->pad);
         else SDL_CloseJoystick(d->joy);
         *d = g_dev[--g_dev_n];
@@ -96,17 +98,6 @@ void input_scan_devices(int pads_max)
 int input_device_count(void) { return g_dev_n; }
 
 const char *input_device_desc(int i) { return i >= 0 && i < g_dev_n ? g_dev[i].desc : ""; }
-
-void host_pad_rumble(u32 player, u32 strength, u32 ms)
-{
-    if (!g_rumble) strength = 0;
-    if (strength > 0xffffu) strength = 0xffffu;
-    for (int i = 0; i < g_dev_n; i++) {
-        if (g_dev[i].player != (int)player) continue;
-        if (g_dev[i].pad) SDL_RumbleGamepad(g_dev[i].pad, (Uint16)strength, (Uint16)strength, strength ? ms : 0u);
-        else SDL_RumbleJoystick(g_dev[i].joy, (Uint16)strength, (Uint16)strength, strength ? ms : 0u);
-    }
-}
 
 /* Which of the modern buttons (HOST_PAD_MODERN bits) the controllers of player `player` (0..7) have: a gamepad's by what SDL
  * reports (the right stick as its two axes), the keyboard's E and R (player 1, in a live run). A raw joystick without a

@@ -347,6 +347,10 @@ int gfx_present_retry(void)
     return g_pending;
 }
 
+#ifdef __linux__
+void host_linux_over(ID3D11Device *dev, ID3D11DeviceContext *ctx, ID3D11Resource *back);
+void host_linux_over_release(void);
+#endif
 static void show_inner(void)
 {
     float border[4];
@@ -373,6 +377,9 @@ static void show_inner(void)
         ID3D11DeviceContext_CopySubresourceRegion(g_gfx.ctx, back, 0, g_gfx.frame_x, g_gfx.frame_y, 0,
                                                   (ID3D11Resource *)g_gfx.frame, 0, NULL);
     console_present_over(back);
+#ifdef __linux__
+    host_linux_over(g_gfx.dev, g_gfx.ctx, back);   /* the notice and the frame-rate counter: base/linux/host_linux.cpp */
+#endif
     ID3D11Resource_Release(back);
     if (QueryPerformanceCounter(&c1) && gfx_on_present_thread()) g_split_copy += c1.QuadPart - c0.QuadPart;
     present_made();
@@ -394,6 +401,9 @@ void gfx_shutdown(void)
     g_gfx.latency = NULL;
     release_frame();
     console_present_release();
+#ifdef __linux__
+    host_linux_over_release();
+#endif
     gfx_edges_release();
     if (g_gfx.swap) IDXGISwapChain1_Release(g_gfx.swap);
     if (g_gfx.ctx) ID3D11DeviceContext_Release(g_gfx.ctx);

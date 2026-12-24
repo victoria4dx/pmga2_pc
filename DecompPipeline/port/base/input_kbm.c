@@ -316,6 +316,7 @@ void input_kbm_read(const bool *keys, KbmPad *out)
         case M_WHEEL_DOWN: held = wheel[1]; break;
         default: held = g_text ? 0 : keys ? keys[s->code] : kbm_injected_held(s->name, vb); break; /* the field's */
         }
+        if (held && s->code > 0 && gfx_stereo_keys_took(s->name)) held = 0; /* the arrow of a 3D hotkey, not the game's */
         for (unsigned t = 1; t < N_TARGETS; t++)
             if (s->now >> t & 1u) bits |= target_bit(t);
         if (s->code > 0) game_log_key(i, held, s->name, bits);

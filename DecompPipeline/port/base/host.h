@@ -83,6 +83,10 @@ typedef struct KbmPad {
     int any;          /* something is held */
 } KbmPad;
 int input_key_code(const char *name);
+/* present_stereo_keys.c: the 3D output's hotkeys, read before the game's keys (keys NULL: the injected ones); 1: this arrow is a hotkey's now */
+void gfx_stereo_keys(const bool *keys);
+int gfx_stereo_keys_took(const char *name);
+int gfx_stereo_option(const char *arg, const char *value); /* present_stereo.c: --stereo-strength, -depth, -convergence, -hud-depth, -contrast N, any number: the nearest there is */
 int input_kbm_option(const char *arg, const char *value); /* --kbm-SOURCE TARGETS, --kbm-inject; 0 if not ours */
 int input_kbm_injected(void);
 void input_kbm_read(const bool *keys, KbmPad *out); /* keys: SDL's keyboard state, or NULL for --kbm-inject */

@@ -102,7 +102,7 @@ void append_extras(HMENU m, const char *menu, bool separator = true)
         UINT grey = e.available && !e.available() ? MF_GRAYED : 0u;
         if (g_extra_at.size() < g_extra_count) g_extra_at.resize(g_extra_count);
         g_extra_at[i] = {m, static_cast<UINT>(GetMenuItemCount(m))};
-        if (e.tag && e.kind == PORT_MENU_SUBMENU) { // the game's own list (host_menu_tagged.cpp)
+        if (host::menu_long(e)) { // the game's own list, or a choice of more than 16 (host_menu_tagged.cpp)
             AppendMenuW(m, MF_POPUP | grey, reinterpret_cast<UINT_PTR>(host::menu_tagged_popup(i)), wide(e.label).c_str());
         } else if (e.kind == PORT_MENU_CHOICE || e.kind == PORT_MENU_SUBMENU) {
             HMENU sub = CreatePopupMenu();
@@ -220,7 +220,9 @@ void sync()
         if (e.kind == PORT_MENU_SUBMENU && !e.tag && e.choices) // labels that change (the slots' times)
             for (unsigned n = 0; n < e.n_choices; n++)
                 ModifyMenuW(g_menu, kExtra + 16 * i + n, MF_BYCOMMAND | MF_STRING, kExtra + 16 * i + n, wide(e.choices[n]).c_str());
-        if (e.kind == PORT_MENU_CHOICE) {
+        if (host::menu_long(e)) {
+            host::menu_tagged_check(i, e.kind == PORT_MENU_CHOICE ? e.get() : -1);
+        } else if (e.kind == PORT_MENU_CHOICE) {
             for (unsigned n = 0; n < e.n_choices; n++) check(kExtra + 16 * i + n, e.get() == static_cast<int>(n));
         } else if (e.kind == PORT_MENU_CHECK) {
             check(kExtra + 16 * i, e.get() != 0);
@@ -389,6 +391,10 @@ void menu_attach(void *hwnd)
     AppendMenuW(g_menu, MF_POPUP, reinterpret_cast<UINT_PTR>(audio_menu()), L"&Audio");
     AppendMenuW(g_menu, MF_POPUP, reinterpret_cast<UINT_PTR>(input_menu()), L"&Input");
     AppendMenuW(g_menu, MF_POPUP, reinterpret_cast<UINT_PTR>(game_menu()), L"&Game");
+    HMENU cheats = CreatePopupMenu(); // a game's own, when its options name the menu (console.h PortOption)
+    append_extras(cheats, "Cheats", false);
+    if (GetMenuItemCount(cheats)) AppendMenuW(g_menu, MF_POPUP, reinterpret_cast<UINT_PTR>(cheats), L"&Cheats");
+    else DestroyMenu(cheats);
     if (port_console.flags & PORT_CONSOLE_ONLINE)
         AppendMenuW(g_menu, MF_POPUP, reinterpret_cast<UINT_PTR>(host::online_menu(kOnline)), L"&Online");
     AppendMenuW(g_menu, MF_POPUP, reinterpret_cast<UINT_PTR>(help_menu()), L"&Help");

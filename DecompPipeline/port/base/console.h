@@ -22,6 +22,12 @@
 extern "C" {
 #endif
 
+#define PORT_START_ARGS 16
+typedef struct PortStart {
+    const char *add[PORT_START_ARGS];
+    int n, code;
+} PortStart;
+
 typedef struct PortConsole {
     const char *id;        /* "dreamcast", "saturn": the settings and log use it */
     const char *name;      /* "Dreamcast": the scene-dump prompt names it */
@@ -32,6 +38,8 @@ typedef struct PortConsole {
     unsigned flags;        /* PORT_CONSOLE_*: what its presenter does (the menu greys an entry the console cannot apply) */
     unsigned replay_fps;   /* the fewest frames a second a headless replay runs at on the slowest machine, for its time limit (--seconds); 0: 150 */
     const char *no_replay; /* why its fixed-clock replay does not reach a dump's frame yet, or NULL: its dumps then replay on the real clock and say so */
+    int (*start)(int argc, char **argv, struct PortStart *s); /* or NULL. Called first of all (host_main.cpp): what a start by a double click has to be
+                              told, as arguments put before the command line's own; 0: the run is over, with s->code */
 } PortConsole; /* a console that leaves out the last members gets 0 / NULL: the defaults */
 enum {
     PORT_CONSOLE_FPSCAP = 2, /* a frame-rate cap (Display > Frame-rate cap) */
@@ -113,7 +121,7 @@ typedef struct PortMenuItem {
                                     (pg_native_menu_list); --menu-pick takes the whole path */
 } PortMenuItem;
 enum { PORT_MENU_CHECK = 1, PORT_MENU_CHOICE = 2, PORT_MENU_COMMAND = 3, PORT_MENU_SUBMENU = 4 };
-#define PORT_MENU_CHOICES_MAX 16u /* a choice's or a submenu's entries */
+#define PORT_MENU_CHOICES_MAX 16u /* a submenu's entries. A choice may have more: its labels are then paths as a tagged submenu's are */
 /* The console's entries (a static array), or NULL/0. */
 const PortMenuItem *console_menu_extra(unsigned *count);
 /* A game's own entries (game.json game_menu: the game defines it), the same kind, after the console's in each menu.
@@ -126,7 +134,7 @@ const PortMenuItem *game_menu_extra(unsigned *count);
  * value. Adding one is a line in the table and a port_option("id") where the game reads it. */
 typedef struct PortOption {
     const char *id;              /* the settings key, the flag (--ID), and the recording's note ("*ID") */
-    const char *menu;            /* "Display", "Audio", "Input" or "Game" */
+    const char *menu;            /* "Display", "Audio", "Input", "Game" or "Cheats" (shown only for a game with one) */
     const char *label;           /* with & for the mnemonic; a noted option says "(from the next start)" */
     int kind;                    /* PORT_MENU_CHECK (0 off, 1 on) or PORT_MENU_CHOICE */
     const char *const *choices;  /* a choice's labels */

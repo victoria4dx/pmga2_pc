@@ -10,7 +10,10 @@
  * - The second camera: a perspective position from the camera's matrix (tools/shader_convert.py, the vertex shaders with veLocalToProjection)
  *   moves across by xb_eye.x (w - xb_eye.y): each eye's shift at infinity (-left, +right) times how far the point is past the convergence
  *   distance, the screen's plane, where both eyes agree. That is the picture of a camera moved sideways by half the eyes' distance with its view
- *   turned in to meet at that plane. 2D (w 1) and the HUD's scene (XB_HUD_VS) are not moved: they stay at the screen.
+ *   turned in to meet at that plane. 2D (w 1) is not moved: it stays at the screen; the HUD's scene has places of its own (xb_gpu_eyehud.h).
+ * - The shift at infinity is the strength setting's, less where the depth setting holds a deep view nearer (st_frame, 2026-12-23): the farthest thing in view
+ *   lies conv / distance short of the full shift, and that is kept within the depth's limit. The whole picture's separation goes down with it: a
+ *   shift that bent with the distance would bend straight edges and break the passes that turn pixels back into points.
  * - The shaders the shift breaks are the passes that turn a pixel back into a point (pmga2's sun, fog and shadow passes, soft particles: 48 pixel
  *   shaders with veViewportToCamera) or a point into a pixel (veScreenProjection, 58 shaders): their matrices are given the eye's shift for the
  *   draw (st_patch), so a pixel turns back into the point the moved camera saw there, and a point finds its pixel in the eye's picture. The
@@ -26,6 +29,9 @@ static int s_st_on, s_st_mode;           /* 3D output this frame (the menu's cho
 static int s_st_right;                   /* the right eye's pass: the twins are in their records' places */
 static float s_st_shift;                 /* this draw's eye shift (xb_eye.x, kit_regs): -sep left, +sep right, 0 one eye */
 static float s_st_sep, s_st_conv;
+static float s_st_sep_max;               /* the shift where the depth setting holds nothing back: the settings' alone, so the present's crop keeps its size */
+static int s_st_piece;                   /* this draw is a HUD piece, moved by s_st_hud towards the viewer whatever its w (xb_gpu_eyehud.h) */
+static float s_st_hud;
 static unsigned s_st_flip, s_st_draws, s_st_twins;
 static XbHostTex *s_st_list[128];
 static unsigned s_st_n;
@@ -144,6 +150,8 @@ static void st_note(const char *what, u32 shader, const float *c)
     }
 }
 
+#include "xb_gpu_autoconv.h"   /* automatic convergence: the depths the camera sees */
+
 /* veViewportToCamera (pixel x, pixel y, depth, 1 to the camera's homogeneous point, a register a column): the eye's pixel moved back */
 static void st_fix_unproject(float *c, float e, u32 shader)
 {
@@ -152,6 +160,7 @@ static void st_fix_unproject(float *c, float e, u32 shader)
     if (fabsf(z0) < 1e-12f || fabsf(z1) < 1e-12f || fabsf(zh) < 1e-12f) { st_note("viewport-to-camera matrix", shader, c); return; }
     i0 = fabsf(c3[3] / z0), i1 = fabsf((c2[3] + c3[3]) / z1), ih = fabsf((0.5f * c2[3] + c3[3]) / zh);
     if (fabsf(ih - 0.5f * (i0 + i1)) > 1e-3f * (fabsf(i0) + fabsf(i1)) + 1e-9f) { st_note("viewport-to-camera matrix", shader, c); return; }
+    ac_seen(i0, i1);
     k = e * s_st_sep * s_vp.w * 0.5f;   /* the eye's shift at infinity in the game's pixels */
     for (j = 0; j < 4; j++) {
         c2[j] += k * s_st_conv * (i1 - i0) * c0[j];
@@ -211,9 +220,7 @@ static void st_eye(int right, const XbShader *vsd, const XbShader *psd)
     if (right) st_enter();
     else st_leave();
     s_st_shift = e * s_st_sep;
-#ifdef XB_HUD_VS
-    if (s_vs_addr == XB_HUD_VS) { s_st_shift = 0.0f; return; }   /* the HUD's scene stays at the screen */
-#endif
+    if (s_st_piece) { s_st_shift = -e * s_st_hud; return; }   /* the HUD's scene */
     st_patch(vsd, psd, e);
 }
 static void st_done(void) { st_unpatch(), st_leave(), s_st_shift = 0.0f; }
@@ -225,12 +232,14 @@ static void st_frame(void)
     if (env < 0) { const char *e = getenv("XB_STEREO"); env = !(e && e[0] == '0'); }
     s_st_mode = env ? gfx_stereo_mode() : 0;
     s_st_on = s_st_mode != 0;
-    s_st_sep = gfx_stereo_separation(), s_st_conv = gfx_stereo_convergence();
+    s_st_sep = s_st_sep_max = gfx_stereo_separation(), s_st_conv = gfx_stereo_convergence();
+    if (gfx_stereo_limit() < s_st_sep * s_ac_deep) s_st_sep = gfx_stereo_limit() / s_ac_deep;   /* the farthest thing in view within the depth's limit */
+    if (s_ac_conv > 0 && gfx_stereo_auto()) s_st_conv *= s_ac_conv / 16.0f;   /* automatic: the subject where convergence 50 has 16 units (xb_gpu_autoconv.h) */
     if (s_st_on != was) {
-        float d, c;
-        gfx_stereo_numbers(&d, &c);
-        if (s_st_on) port_log("d3d host: 3D output on from frame %u: every draw into the frame's targets drawn for each eye, depth %g (shift %g), convergence %g (%g units)\n",
-                              s_frames, (double)d, (double)s_st_sep, (double)c, (double)s_st_conv);
+        float s, d, c;
+        gfx_stereo_numbers(&s, &d, &c);
+        if (s_st_on) port_log("d3d host: 3D output on from frame %u: every draw into the frame's targets drawn for each eye, strength %g, depth %g (shift %g), convergence %g (%g units)\n",
+                              s_frames, (double)s, (double)d, (double)s_st_sep_max, (double)c, (double)s_st_conv);
         else {
             unsigned i;
             for (i = 0; i < s_st_n; i++) st_release_twin(s_st_list[i]);   /* the twins' memory back; made again from the frame's own if 3D comes back */

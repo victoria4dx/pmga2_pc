@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "xb.h"
+#include "xb_achieve.h"
 #include "xb_game.h"   /* XB_FRAME_TICKS_VAR: frame_pace */
 #include "console.h"
 #include "game_log.h"
@@ -18,6 +19,7 @@
 #include "present.h"
 #include "present_cpu.h"
 #include "host.h"
+#include "haptics.h"
 
 void xb_report(void)
 {
@@ -83,6 +85,7 @@ void port_exit(const char *why, int code)
     xb_report();
     xb_prof_write();
     xb_sound_close();
+    haptics_close();
     play_stats_report();
     game_log_end(!strcmp(why, "the window was closed") ? "the window was closed by the user" : why, code, code != 0);
     port_log_flush();
@@ -181,12 +184,6 @@ void xb_attract_begin(void)
     if (on < 0) {
         const char *h = getenv("XB_ATTRACT_HOLD");
         on = !(h && h[0] == '0');
-#ifdef XB_ATTRACT_TIMED   /* the game's demos step by time (xb_game.h): no hold unless that is off or the hold is asked for */
-        {
-            const char *t = getenv("XB_DEMO_TIME");
-            on = (h && h[0] == '1') || (t && t[0] == '0');
-        }
-#endif
     }
     if (!on) {
         static int said;
@@ -543,6 +540,10 @@ void xb_tick_end(void)
                     port_log("live: %s %s at frame %u (%s)\n", arg, w, frame, port_options_option(arg, w) ? "set" : "no such option");
                     continue;
                 }
+                if (!strncmp(line, "achieve ", 8)) {   /* "achieve N" (bring-up): as if the game unlocked it */
+                    xb_achieve_unlock((u32)atoi(line + 8));
+                    continue;
+                }
                 if (!strncmp(line, "hudlog ", 7)) {   /* "hudlog N" (bring-up): XB_HUD_LOG's lines for the frame N after this one */
                     xb_hud_log_live = (long)frame + atol(line + 7);
                     port_log("live: HUD pieces logged at frame %ld\n", xb_hud_log_live);
@@ -574,6 +575,7 @@ void xb_tick_end(void)
     play_stats_shown();
     frame_pace();   /* the wait for the frame's slot, its sound and clock, and the game's step (frame_rate) */
     xb_pads_poll();
+    xb_achieve_frame();
     time_stamp_update();
 }
 
@@ -629,6 +631,7 @@ int port_main(int argc, char **argv)
         port_log("cannot set up guest memory from %s\n", run.image);
         return 2;
     }
+    xb_achieve_start(0x82000000u, xb_image_size);
 #ifdef XB_XMA_ARRAY_AT_START
     xb_xma_start();   /* the XMA context array and register 0x1800 before the game reads it (xb_game.h) */
 #endif

@@ -1,0 +1,17 @@
+Libraries included with this program and their licences
+
+SDL3.dll                          Simple DirectMedia Layer 3, zlib licence: SDL3.txt
+avcodec-62.dll, avutil-60.dll     FFmpeg 8.1.1, GNU LGPL 2.1 or later: FFmpeg_LGPLv2.1.txt
+                                  Built from FFmpeg's unchanged source with only the XMA and WMA Pro decoders and no GPL parts
+                                  (FFmpeg_build.txt says how). The source is in the file with "ffmpeg-source" in its name, beside this
+                                  download at https://github.com/victoria4dx/pmga2_pc/releases. You may replace both files with your
+                                  own build of FFmpeg 8 that has the same names.
+xma_decoder.dll                   this project's sound decoder; it loads the two FFmpeg files above
+renhdrum.dll                      RenHDrum, MIT licence: RenHDrum_MIT.txt and RenHDrum_NOTICE.txt
+                                  It has the Opus codec in it, BSD licence: Opus.txt
+vcruntime140.dll                  the Microsoft Visual C++ runtime, redistributed under Visual Studio's licence terms
+
+pmga2.exe has the starting part of NVIDIA's DLSS SDK in it, NVIDIA's licence: NVIDIA_DLSS.txt
+This software contains source code provided by NVIDIA Corporation. DLSS itself (nvngx_dlss.dll) is not included.
+
+Parts of other projects built into pmga2.exe: licences in pmga2_exe.txt.

@@ -15,8 +15,8 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 PIPE = ROOT / "DecompPipeline"
-TREES = {"port/src": "*", "port/checks": "*.py *.cmd .gitignore refs/*.png", "port/xma_decoder": "*.c *.py *.md", "port": "*.md *.json *.png",
-         "scripts": "*.py", "decomp": "project.json", "decomp/oracle": "*.java", ".": "Start Game.bat|icon.png"}
+TREES = {"port/src": "*", "port/checks": "*.py *.cmd .gitignore refs/*.png", "port/xma_decoder": "*.c *.h *.py *.md", "port": "*.md *.json", "port/pictures": "*.png",
+         "scripts": "*.py", "scripts/release": "*.txt *.json *.md", "scripts/release/linux": "*", "decomp": "project.json", "decomp/oracle": "*.java", ".": "Start Game.bat|icon.png"}
 TEXT_BAD = {"an email address": rb"[\w.+-]+@(gmail|outlook|hotmail|yahoo|icloud|proton\w*)\.\w+", "a user folder": rb"(?i)[A-Z]:[\\/]+Users[\\/]+(?!Public|<|user\b|you\b|name\b)\w+",
             "a token": rb"gh[pousr]_[A-Za-z0-9]{30}|github_pat_\w{30}|sk-ant-\w{10}", "this machine's project folder": rb"(?i)G:[\\/]+AI[\\/]+Claude"}
 
@@ -47,12 +47,12 @@ def keys():
     return k
 
 
-def bad(b, ks):
-    digits = re.sub(rb"0x|[^0-9a-f]", b"", b.lower())
+def bad(b, ks, text=True):
+    digits = b.lower().replace(b"0x", b"").translate(None, bytes(c for c in range(256) if c not in b"0123456789abcdef"))
     for n, v in ks.items():
         if v in b or v[::-1] in b or v.hex().encode() in digits:
             yield n
-    if b"\0" not in b[:4096]:
+    if text and b"\0" not in b[:4096]:
         for n, rx in TEXT_BAD.items():
             if re.search(rx, b):
                 yield n

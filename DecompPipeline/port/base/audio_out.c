@@ -228,6 +228,25 @@ void audio_out_close(AudioOut *a)
     SDL_DestroyAudioStream(a->stream);
     a->stream = NULL;
 }
+u32 audio_out_device(AudioOut *a, const char **name)
+{
+    SDL_AudioSpec spec;
+    SDL_AudioDeviceID id = SDL_GetAudioStreamDevice(a->stream);
+    if (name) *name = SDL_GetAudioDeviceName(id);
+    return SDL_GetAudioDeviceFormat(id, &spec, NULL) && spec.channels > 0 ? (u32)spec.channels : 0u;
+}
+
+int audio_out_format(AudioOut *a, u32 channels, int is_float)
+{
+    SDL_AudioSpec spec = {is_float ? SDL_AUDIO_F32 : SDL_AUDIO_S16, (int)channels, (int)a->rate};
+    if (channels < 1 || channels > 8 || !SDL_SetAudioStreamFormat(a->stream, &spec, NULL)) {
+        port_log("audio: no %u-channel output (%s)\n", channels, SDL_GetError());
+        return 0;
+    }
+    a->frame_bytes = channels * (is_float ? 4u : 2u);
+    return 1;
+}
+
 u32 audio_out_device_us(AudioOut *a)
 {
     SDL_AudioSpec spec;

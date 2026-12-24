@@ -4,6 +4,20 @@
 #ifndef XB_GAME_H
 #define XB_GAME_H
 #define XB_GAME_NAME "pmga2"
+/* A start by a double click, and --prepare from the player's own copy (xb_start.c, xb_setup.c): the program's entry, its default.xex's title ID and the
+ * SHA-1 of the code image this port was translated from (decomp/image.json loaded_sha1); and how many files a whole copy holds beside default.xex and
+ * $SystemUpdate, and their size */
+#define XB_START_ENTRY "822f7078"
+#define XB_START_TITLE_ID 0x4E4D086Au
+#define XB_START_IMAGE_SHA1 "6400ed043200ab8cbf30c56011acdeb9dd358f7a"
+#define XB_START_FILES 3456
+#define XB_START_BYTES 4370832535ull
+#define XB_START_NAME L"PAC-MAN and the Ghostly Adventures 2"
+#define XB_START_LAUNCHER L"pmga2_Launcher.exe"
+#define XB_SETTINGS_TEXT 1   /* xb_settings_text.h: --prepare writes every setting out */
+/* What RecompLauncher knows the port as, and its version (xb_achieve.c; scripts/build_release.py checks it against the release's) */
+#define XB_ACHIEVE_GAME "pmga2_pc"
+#define XB_ACHIEVE_VERSION "1.0.0"
 /* The game's own XAudio2 (statically linked, 82320cd0..82358518, run as guest code) drives the console's XMA decoder through its registers: first fault a
  * write of 7fea1804 in 8232de18 under 82320cd0 on the audio thread 823544b8. As for Too Human, the registers are plain memory with the kit's decoder behind
  * them (xb_xma_hw.c): silent without xma_decoder.dll */
@@ -87,10 +101,10 @@
  * ground at 30 and 120). Each demo cycle opens this file first (the attract's shared level; play never opened it in the runs to the plaza), and a
  * button ends a demo, so the kit steps the original 1/30 s from its opening until a pad is touched (xb_main.c xb_attract_begin, xb_flow.c) (2026-12-06) */
 #define XB_ATTRACT_FILE "4AF70AE532BFC8EA.loc"
-/* ...and since 2026-12-10 the demos step by time at any rate (xb_native_pm.c fn_8226fbf8, XB_DEMO_TIME): the recorder's sample index gains the
- * frame's step over 20 a frame, not 1, so 300 samples take 10.00 s of game time at 30 and at 60 alike. The hold above is then off unless
- * XB_DEMO_TIME=0 (the translated route) or XB_ATTRACT_HOLD=1 */
-#define XB_ATTRACT_TIMED 1
+/* From 2026-12-10 to 2026-12-23 the hold was off and the recording stepped by time instead (xb_native_pm.c fn_8226fbf8, XB_DEMO_TIME). The recording
+ * then lasted the right time at any rate, but it holds only the pad, no places: the same presses over shorter physics steps land the characters
+ * a little elsewhere each time, and they left their paths (the user, 2026-12-23). Only the step it was recorded at replays it, so the hold is
+ * back; XB_ATTRACT_HOLD=0 is the free rate */
 /* Its cameras' angles: 820dfff0(fov in f1, f2, camera r3, r4, horizontal out r5, vertical out r6) keeps the horizontal angle for any shape wider
  * than square (the 1.0 at 82000d30) and takes the vertical from the aspect (820d7750, the 16:9 display over the 1280x720 back buffer: 1); its two
  * callers (821254a8, 8215b808) build the projection from them (820db840). The kit widens a world camera's angles after it by the frame's shape
@@ -138,10 +152,15 @@
  * limited to +-640 with r6. The flying levels' crosshairs are placed by it every frame (the user, 2026-12-12: in Spiral Chopper and Cyli Skies
  * the crosshair jumped from the 16:9 edge to the 32:9 edge) */
 #define XB_SCREEN_FN 0x8221b9e0u
+/* The matrix 8217c1a8 projects that point with, from the camera: four registers, x y z 1 times them; their fourth numbers give the point's distance
+ * (3D output: what stands on the point takes its distance, runtime/xb_gpu_eyehud.h) */
+#define XB_SCREEN_MATRIX 0x1b0u
 /* UI templates pinned to a world point, by the start of the name of a piece's template (the innermost node's +10, its name inline at +8):
  * the flying levels' two crosshairs (Crosshairs_Far and its near one, scene DG_CF_HUD*), the aiming reticles, the button over an object */
 #define XB_HUD_NODE_TEMPLATE 0x10u
 #define XB_HUD_WORLD "TP_CF_Crosshairs,TP_PacForm_Reticle,TP_Reticle,TP_InteractButtonIcon"
+/* those of them that aim: in 3D output they lie at their point's distance; the others are read, and lie at the screen (runtime/xb_gpu_eyehud.h) */
+#define XB_HUD_AIM "TP_CF_Crosshairs,TP_PacForm_Reticle,TP_Reticle"
 /* Native HDR (the user, 2026-12-07): the game lights in display space into 8_8_8_8 targets and never tone-maps. The composite f299c1e1 writes
  * 2 x albedo x light, the sun faf41f5e adds onto it, the sky, depth of field, bloom (whose mask is the colour over 1, kept in alpha) and FXAA
  * follow, all cut at 1. With HDR output on, the kit keeps those draws' colour past 1 and the base's frame is FP16 (xb_gpu.c target_clamp_mode);
@@ -223,4 +242,7 @@
 #define XB_SECTIONS {0, 0, 0}   /* none named yet (XexGetModuleSection stops name them) */
 #define XB_TLS_RAW 0u            /* the image has no thread-local data (image.json tls: 0 bytes) */
 #define XB_TLS_SIZE 0u
+/* The game's own say on a pad once a frame: its triggers in, the buttons to press beside what is held out (xb_triggers_pm.c: shooting with them) */
+unsigned xb_game_pad(unsigned user, unsigned lt, unsigned rt);
+#define XB_GAME_PAD xb_game_pad
 #endif

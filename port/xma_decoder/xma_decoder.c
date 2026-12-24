@@ -19,13 +19,22 @@
  * and extradata_size (+24); AVPacket data (+24) and size (+32); AVFrame data[] (+0), nb_samples (+112) and format (+116); AVBufferRef data (+8). The
  * sample rate, channel layout and block size are set through FFmpeg's named options ("ar", "ch_layout", "block_align"). */
 #define _CRT_SECURE_NO_WARNINGS
+#ifdef _WIN32
 #include <windows.h>
+#else
+#define _GNU_SOURCE
+#include "xma_linux.h"
+#endif
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef _WIN32
 #define EXPORT __declspec(dllexport)
+#else
+#define EXPORT __attribute__((visibility("default")))
+#endif
 #define XMA_INTERFACE 1u
 #define PKT_BITS (2048u * 8u)
 #define BLOCK_ALIGN 4095                 /* av_log2(4095) + 4 = 15: XMA's 15-bit lengths, and room for a frame of up to 32739 bits */
@@ -66,6 +75,7 @@ static struct {
 static INIT_ONCE s_once = INIT_ONCE_STATIC_INIT;
 static int s_ready;
 
+#ifdef _WIN32
 static HMODULE load_from(const wchar_t *dir, const wchar_t *name)
 {
     wchar_t path[MAX_PATH * 2];
@@ -83,13 +93,22 @@ static int load_dir(const wchar_t *dir, HMODULE *codec, HMODULE *util)
     *codec = *util ? load_from(dir, L"avcodec-62.dll") : NULL;
     return *codec != NULL;
 }
+#else
+static HMODULE load_from(const char *dir, const char *name)
+{
+    char path[4400];
+    return snprintf(path, sizeof path, "%s/%s", dir, name) < (int)sizeof path ? dlopen(path, RTLD_NOW | RTLD_GLOBAL) : NULL;
+}
+#endif
 
 #define GET(m, field, name) (*(FARPROC *)&ff.field = GetProcAddress(m, name)) != NULL
 
 static BOOL CALLBACK init(PINIT_ONCE once, void *param, void **ctx)
 {
+    HMODULE c = NULL, u = NULL;
+#ifdef _WIN32
     wchar_t dir[MAX_PATH], env[MAX_PATH];
-    HMODULE self = NULL, c = NULL, u = NULL;
+    HMODULE self = NULL;
     DWORD n;
     (void)once, (void)param, (void)ctx;
     GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCWSTR)(void *)init, &self);
@@ -103,6 +122,17 @@ static BOOL CALLBACK init(PINIT_ONCE once, void *param, void **ctx)
             if (!load_dir(env, &c, &u)) return TRUE;
         }
     }
+#else   /* beside this library (or in XMA_DECODER_FFMPEG), under the names FFmpeg gives them on Linux */
+    char dir[4096] = "";
+    const char *env = getenv("XMA_DECODER_FFMPEG");
+    Dl_info self;
+    (void)once, (void)param, (void)ctx;
+    if (dladdr((void *)init, &self) && self.dli_fname && strlen(self.dli_fname) < sizeof dir) strcpy(dir, self.dli_fname);
+    *(strrchr(dir, '/') ? strrchr(dir, '/') : strcpy(dir, ".") + 1) = 0;
+    for (int i = 0; i < 2 && !c; i++)
+        if (i ? env != NULL : 1) u = load_from(i ? env : dir, "libavutil.so.60"), c = u ? load_from(i ? env : dir, "libavcodec.so.62") : NULL;
+    if (!c) return TRUE;
+#endif
     if (!(GET(c, find, "avcodec_find_decoder_by_name") && GET(c, alloc_ctx, "avcodec_alloc_context3") && GET(c, open2, "avcodec_open2") &&
           GET(c, send, "avcodec_send_packet") && GET(c, receive, "avcodec_receive_frame") && GET(c, free_ctx, "avcodec_free_context") &&
           GET(c, flush, "avcodec_flush_buffers") && GET(c, par_alloc, "avcodec_parameters_alloc") && GET(c, par_from, "avcodec_parameters_from_context") &&
@@ -312,6 +342,7 @@ static void dump_close(Dec *d)
 
 static void dump_open(Dec *d, uint32_t rate, uint32_t ch)
 {
+#ifdef _WIN32
     static volatile LONG voices;
     wchar_t dir[MAX_PATH], path[MAX_PATH + 64];
     DWORD n = GetEnvironmentVariableW(L"XMA_DECODER_DUMP", dir, MAX_PATH);
@@ -321,6 +352,9 @@ static void dump_open(Dec *d, uint32_t rate, uint32_t ch)
     path[sizeof path / sizeof *path - 1] = 0;
     d->dump = CreateFileW(path, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
     if (d->dump == INVALID_HANDLE_VALUE) d->dump = NULL;
+#else
+    (void)rate, (void)ch, (void)d;   /* the check (xma_test.c) runs on Windows */
+#endif
 }
 
 static void dump_window(Dec *d, const uint8_t *data, uint32_t bits)

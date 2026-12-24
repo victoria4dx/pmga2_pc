@@ -219,16 +219,16 @@ static int xam_call(const XbImp *imp, const TcArgs *a, u64 *r3, f64 *f1)
         return 1;
     }
     case 402: {   /* XamInputSetState(user, flags, XINPUT_VIBRATION *, ...): Too Human, first stop 8312e3ac under 82a45d00 <- 82a22398, Start Campaign with a
-                   * character (MAGNUS mn21a). { u16 left motor, u16 right motor }, held until the next call: the base's rumble for that player (the
-                   * stronger motor, since the base drives both alike), off when --rumble is off; a pad not there is ERROR_DEVICE_NOT_CONNECTED as in 401 */
+                   * character (MAGNUS mn21a). { u16 left motor, u16 right motor }, held until the next call: the base's two motors for that player
+                   * (base/haptics.c), off when --rumble is off; a pad not there is ERROR_DEVICE_NOT_CONNECTED as in 401 */
         XbPadState p;
         u32 v = (u32)a->r[2], left, right;
         static int told;
         if (!xb_pad_state((u32)a->r[0], &p)) { *r3 = 0x48Fu; return 1; }
         left = rd16(v);
         right = rd16(v + 2);
-        host_pad_rumble((u32)a->r[0], left > right ? left : right, 60000u);   /* held: the game sends 0 to stop */
-        if (told++ < 16) port_log("import xam#402 XamInputSetState user %u: motors %u, %u\n", (u32)a->r[0], left, right);
+        host_pad_motors((u32)a->r[0], left, right, 60000u);   /* held: the game sends 0 to stop */
+        if (told++ < 16 || getenv("XB_RUMBLE_LOG")) port_log("import xam#402 XamInputSetState user %u: motors %u, %u, frame %u, %u ms\n", (u32)a->r[0], left, right, xb_frame_number(), (u32)GetTickCount64());
         *r3 = 0;
         return 1;
     }
@@ -341,13 +341,11 @@ static int xam_call(const XbImp *imp, const TcArgs *a, u64 *r3, f64 *f1)
             return no_effect(imp, r3);
         }
         /* 0xb0008, XUserWriteAchievements: block { count, achievements * }, each { user, achievement id }. First stop at level 3's medal
-         * (vertical blank 67804 of the user's session, 2026-12-07: under 820d73e0, overlapped 828362b0, block 700f7400 of 8): the port has no
-         * achievements to award, so it succeeds, names them in the log and finishes the overlapped as Xenia's XGI application does */
+         * (vertical blank 67804 of the user's session, 2026-12-07: under 820d73e0, overlapped 828362b0, block 700f7400 of 8): each is kept
+         * (xb_achieve.c), and the overlapped finished as Xenia's XGI application does */
         if ((u32)a->r[0] == 0xFBu && (u32)a->r[1] == 0xB0008u) {
             u32 blk = (u32)a->r[3], n = blk ? rd32(blk) : 0, list = blk ? rd32(blk + 4) : 0, i;
-            static unsigned said;
-            for (i = 0; i < n && i < 16 && list && said < 64; i++, said++)
-                port_log("import xam#503 achievement %u for user %u: none on the port, answered done\n", rd32(list + 8 * i + 4), rd32(list + 8 * i));
+            for (i = 0; i < n && i < 16 && list; i++) xb_achieve_unlock(rd32(list + 8 * i + 4));
             *r3 = xb_overlapped_finish((u32)a->r[2], 0, 0);
             return 1;
         }

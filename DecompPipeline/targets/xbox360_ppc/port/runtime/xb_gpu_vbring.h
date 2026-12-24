@@ -52,7 +52,7 @@ static ID3D11Buffer *vb_ring_put(const void *v, UINT bytes, UINT *off)
     D3D11_MAPPED_SUBRESOURCE m;
     D3D11_MAP how = D3D11_MAP_WRITE_NO_OVERWRITE;
     if (!bytes || bytes > VB_RING_BYTES / 4u || !vb_ring_on()) return 0;
-    if (s_vbring_at + bytes > VB_RING_BYTES) s_vbring_at = 0, how = D3D11_MAP_WRITE_DISCARD, s_vbring_wraps++;   /* new memory: the GPU may still read the old */
+    if (s_vbring_at + bytes > VB_RING_BYTES) er_join("the vertex ring is full"), s_vbring_at = 0, how = D3D11_MAP_WRITE_DISCARD, s_vbring_wraps++;   /* new memory: the GPU may still read the old */
     if (FAILED(ID3D11DeviceContext_Map(s_ctx, (ID3D11Resource *)s_vbring, 0, how, 0, &m))) {
         s_vbring_at = VB_RING_BYTES;   /* the next put begins again with a discard */
         return 0;

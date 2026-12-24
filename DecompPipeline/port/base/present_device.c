@@ -9,6 +9,10 @@
 #include "console.h"
 #include "host.h"
 #include "show_count.h"
+#ifdef __linux__
+void host_linux_offscreen(void);   /* base/linux/host_linux.cpp */
+void host_linux_no_vulkan(void);
+#endif
 #pragma warning(push)
 #pragma warning(disable : 4201)
 #include <d3dcompiler.h>
@@ -44,7 +48,6 @@ int gfx_option(const char *arg, const char *value)
     int n = console_present_option(arg, value);
     if (n) return n;
     if ((n = gfx_hdr_option(arg, value)) != 0) return n;   /* --hdr-peak-nits, --hdr-paper-white (present_hdr.c) */
-    if ((n = gfx_stereo_option(arg, value)) != 0) return n;   /* --stereo-depth, --stereo-convergence (present_stereo.c) */
     if (!strcmp(arg, "--headless") || !strcmp(arg, "--no-window")) return g_gfx.headless = 1;
     if (!strcmp(arg, "--warp")) return g_gfx.warp = 1;
     if (!strcmp(arg, "--present-stall-us") && value) return g_stall_us = (unsigned)strtoul(value, NULL, 10), 2;
@@ -250,8 +253,14 @@ int gfx_init(void)
     } else {
         window_made();
     }
+#ifdef __linux__
+    if (g_gfx.headless) host_linux_offscreen();   /* DXVK asks SDL for its Vulkan parts, with a window or not */
+#endif
     if (FAILED(CreateDXGIFactory2(0, &IID_IDXGIFactory2, (void **)&factory))) {
         port_log("gfx: CreateDXGIFactory2 failed\n");
+#ifdef __linux__
+        host_linux_no_vulkan();
+#endif
         return 0;
     }
     ok = create_device(factory) && (g_gfx.headless || create_swap_chain(factory)) &&

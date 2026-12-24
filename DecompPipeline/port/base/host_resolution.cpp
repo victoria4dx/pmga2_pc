@@ -13,6 +13,7 @@
 #endif
 #include <windows.h>
 #include <SDL3/SDL.h>
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -170,6 +171,107 @@ bool resolution_command(unsigned id)
     apply(window(), true);
     settings_set("fullscreen-mode", text(g_want));
     return true;
+}
+
+// The same as one row of a game's own menu (settings_pages.cpp). The display is asked on the window's thread only; the row's text is kept
+// for the game's thread to read.
+static std::vector<std::pair<int, int>> g_sizes; // resolution_choices' window sizes, after fit
+static int g_next = -1;                          // the choice shown but not applied yet
+static bool g_next_full;                         // chosen in full screen: the lists differ
+static SRWLOCK g_text_lock = SRWLOCK_INIT;
+static std::string g_text;
+static volatile LONG g_text_asked = 1;
+static ULONGLONG g_text_at;
+
+static int resolution_choices(std::vector<std::string> *labels)
+{
+    SDL_Window *w = window();
+    const SDL_DisplayMode *desk = SDL_GetDesktopDisplayMode(w ? SDL_GetDisplayForWindow(w) : SDL_GetPrimaryDisplay());
+    auto size = [](int a, int b) { return std::to_string(a) + "x" + std::to_string(b); };
+    int now = -1;
+    list_modes(w);
+    labels->clear();
+    if (window_fullscreen()) {
+        labels->push_back(desk ? "Desktop (" + size(desk->w, desk->h) + ")" : "Desktop");
+        if (!g_want.w) now = 0;
+        for (const Mode &m : g_modes) {
+            if (g_want.w == m.w && g_want.h == m.h && std::fabs(g_want.hz - m.hz) < 0.5f) now = static_cast<int>(labels->size());
+            labels->push_back(size(m.w, m.h) + " " + std::to_string(std::lround(m.hz)) + " Hz");
+        }
+        return now;
+    }
+    int nw = static_cast<int>(port_console.native_w), nh = static_cast<int>(port_console.native_h), scale = window_scale();
+    g_sizes.clear();
+    for (int n = 1; n <= 4; n++) g_sizes.push_back({nw * n, nh * n});
+    for (const Mode &m : g_modes) g_sizes.push_back({m.w, m.h});
+    if (desk) std::erase_if(g_sizes, [&](const auto &s) { return s.first > desk->w || s.second > desk->h; });
+    std::sort(g_sizes.begin(), g_sizes.end());
+    g_sizes.erase(std::unique(g_sizes.begin(), g_sizes.end()), g_sizes.end());
+    std::pair<int, int> is{nw * scale, nh * scale};
+    if (scale < 0 && w) SDL_GetWindowSizeInPixels(w, &is.first, &is.second);
+    labels->push_back("Fit to Desktop");
+    if (!scale) now = 0;
+    for (const auto &s : g_sizes) {
+        if (scale && s == is) now = static_cast<int>(labels->size());
+        labels->push_back(size(s.first, s.second));
+    }
+    return now;
+}
+
+static void resolution_choose(int n)
+{
+    if (window_fullscreen()) resolution_command(n ? kMode + static_cast<unsigned>(n - 1) : kModeDesktop);
+    else if (!n) window_set_scale(0);
+    else if (static_cast<size_t>(n) <= g_sizes.size()) window_set_scale(0, g_sizes[static_cast<size_t>(n - 1)].first, g_sizes[static_cast<size_t>(n - 1)].second);
+}
+
+static int resolution_shown(std::vector<std::string> *labels) // the choice the row shows, its text kept
+{
+    if (g_next >= 0 && g_next_full != window_fullscreen()) g_next = -1;
+    int now = resolution_choices(labels);
+    if (g_next >= 0) now = g_next;
+    AcquireSRWLockExclusive(&g_text_lock);
+    g_text = now >= 0 && now < static_cast<int>(labels->size()) ? (*labels)[static_cast<size_t>(now)] : std::string("Custom");
+    ReleaseSRWLockExclusive(&g_text_lock);
+    return now;
+}
+
+std::string resolution_text() // any thread
+{
+    InterlockedExchange(&g_text_asked, 1);
+    AcquireSRWLockShared(&g_text_lock);
+    std::string s = g_text;
+    ReleaseSRWLockShared(&g_text_lock);
+    return s.empty() ? "Custom" : s;
+}
+
+void resolution_text_sync() // port_settings_pump: read lately, so looked up again, a few times a second
+{
+    if (!g_text_asked || GetTickCount64() - g_text_at < 250) return;
+    std::vector<std::string> all;
+    g_text_at = GetTickCount64();
+    InterlockedExchange(&g_text_asked, 0);
+    resolution_shown(&all);
+}
+
+void resolution_step(int by) // -1, 1: the one before or after; 0: the next, round
+{
+    std::vector<std::string> all;
+    int at = resolution_shown(&all) + (by ? by : 1), n = static_cast<int>(all.size());
+    if (at >= n) at = by ? n - 1 : 0;
+    g_next = at < 0 ? 0 : at, g_next_full = window_fullscreen();
+    resolution_shown(&all);
+}
+
+bool resolution_waiting() { return g_next >= 0; }
+
+void resolution_apply()
+{
+    std::vector<std::string> all;
+    if (g_next < 0) return;
+    if (g_next_full == window_fullscreen() && g_next != resolution_choices(&all)) resolution_choose(g_next);
+    g_next = -1;
+    resolution_shown(&all);
 }
 
 } // namespace host

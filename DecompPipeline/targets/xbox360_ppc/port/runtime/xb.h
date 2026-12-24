@@ -105,7 +105,10 @@ extern u32 xb_slot_fetch[16][4];
 extern u32 xb_slot_fetch_w05[16][3];   /* xb_d3d_tex.h: each fetch slot's constant words 0 (clamp x/y/z bits 10..18) and 5 (border colour bits 0..1) at its last bind, then 1 when this draw's texture came from the fetch constant (XB_FETCH_CLAMP) */   /* xb_d3d_tex.h: each fetch slot's constant words 1..3 at its last bind, then 1 decoded or 2 a resolve's host copy (XB_DIAG_REGION) */
 int xb_content_import(unsigned ord, const TcArgs *a, u64 *r3);   /* runtime/xb_content.c: saved content */
 u32 xb_overlapped_finish(u32 overlapped, u32 error, u32 information);   /* runtime/xb_content.c: what a call that finishes now returns */
+void xb_save_dir(char *out, unsigned room);   /* where the packages are kept; made when missing */
+extern u32 xb_image_size;   /* xb_mem.c: the loaded image's bytes */
 int xb_content_path(const char *name, char *out, unsigned room);
+int xb_content_busy(void);   /* xb_content.c: a save package is open, so a save may be under way (a game's own exit waits for it) */
 void xb_content_token_closed(u32 token);
 /* A kernel status or an HRESULT comes back sign-extended: 821b8588 tests NtCreateFile with a 64-bit "or.", so a zero-extended failure reads as success */
 #define XB_STATUS(x) ((u64)(long long)(int)(x))
@@ -285,6 +288,7 @@ void xb_tick_end(void);                 /* xb_main.c: a shown frame's end, the b
 void xb_pads_poll(void);                /* console_x360.c: samples the host's pads */
 typedef struct XbPadState { u16 buttons; u8 lt, rt; s16 lx, ly, rx, ry; } XbPadState;   /* XInput's */
 int xb_pad_state(u32 user, XbPadState *out);   /* 0: no pad at that user */
+extern int (*xb_pads_watch)(const XbPadState *p);   /* a game's own menu from its games/ file: given every pad together at each sample; 1 keeps it from the game */
 int xb_pads_touched(void);              /* console_x360.c: any pad has a button, trigger or stick in use (at the last xb_pads_poll) */
 void xb_attract_begin(void);            /* xb_main.c: the game's attract demos started (XB_ATTRACT_FILE opened): the original step until a pad is touched */
 void xb_hold_begin(const char *name);   /* xb_main.c: XB_HOLD_FILE opened: the original rate and step through its load */
@@ -293,6 +297,7 @@ void xb_hold_loaded(void);              /* xb_main.c: a load ended (xb_flow.c): 
 extern const char *const xb_fov_word[XB_FOV_CHOICES];   /* console_x360.c: the field-of-view option's percentages */
 void xb_gpu_view_angles(u32 h, u32 v, int wide);   /* xb_gpu_bind.h, the view in the game (XB_VIEW_IN_GAME=0 turns it off): after the game's angle function (xb_game.h XB_FOV_FN) a world camera's angles widened, after XB_FOV_READ the game's own */
 double xb_gpu_view_unwiden(u32 plane);   /* xb_gpu_bind.h, the view in the game: for XB_HUD_FIT_FN, a size from a widened camera's side plane put back to its 16:9 one (1 otherwise) */
+void xb_gpu_screen_point(u32 cam, u32 point, u32 out);   /* xb_gpu_eyehud.h: after XB_SCREEN_FN, xb_gpu_view_screen, and in 3D output the point's distance kept for the HUD pieces standing on it */
 void xb_gpu_view_screen(u32 out);       /* xb_gpu_bind.h, the view in the game: after XB_SCREEN_FN, the canvas position at out (x, depth, y) of a world point put where the wider frame shows it */
 double xb_gpu_view_shape(void);         /* xb_gpu_bind.h: the frame's width over the 16:9 canvas's (2 at 32:9), 1 in a frame no wider or without the view in the game */
 int xb_gpu_compile_all(void);           /* xb_gpu_draw.h: --compile-shaders, every shader's object made with its progress on stdout; 0 when all were */
