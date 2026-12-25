@@ -9,7 +9,7 @@ it for PC on a new Direct3D 11 and SDL3 base. It is not an emulator.
 
 | | |
 |---|---|
-| ![The main menu](port/pictures/main_menu_frame1200.png) | ![The first level](port/pictures/level1_plaza_exit_frame8300.png) |
+| ![The launcher](port/pictures/launcher.png) | ![PC Settings in the game](port/pictures/pc_settings.png) |
 
 This is a fan project. It is not connected with or endorsed by Bandai Namco, Microsoft or NVIDIA. PAC-MAN and all related names and
 artwork belong to their owners.
