@@ -1,4 +1,4 @@
-# PAC-MAN and the Ghostly Adventures 2: PC version
+# Pac-Man and the Ghostly Adventures 2: PC version
 
 An unofficial native PC version of the Xbox 360 game, for Windows and Linux. It is made by translating the game's own program to C and building
 it for PC on a new Direct3D 11 and SDL3 base. It is not an emulator.
