@@ -18,6 +18,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <string>
+#include "hid_silent.h"
 #include "host.h"
 #include "level_edit.h"
 #include "present.h"
@@ -287,6 +288,7 @@ extern "C" int host_window_open(const char *title, unsigned *w, unsigned *h, int
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, input_live() && !GetEnvironmentVariableW(L"RECOMPLAUNCHER", nullptr, 0) ? "1" : "0");
     // a run that plays by itself (runtime/gfx/gfx_live.c) never takes the focus from what the user is doing
     const bool take_focus = input_live() != 0;
+    if (take_focus) hid_silent_check(); // begins; input_device.c wants the answer when it opens the controllers
     SDL_SetHint(SDL_HINT_WINDOW_ACTIVATE_WHEN_SHOWN, take_focus ? "1" : "0");
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         port_log("host: SDL_Init failed: %s\n", SDL_GetError());

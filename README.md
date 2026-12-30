@@ -31,7 +31,7 @@ Setup refuses a copy that is not the version this was made from, or has files mi
 
 ### Windows
 
-1. Download `pmga2_pc-v1.0.0-Windows-x64.zip` from [Releases](../../releases) and unpack it anywhere. There is nothing to install.
+1. Download `pmga2_pc-v1.0.1-Windows-x64.zip` from [Releases](../../releases) and unpack it anywhere. There is nothing to install.
 2. Start `pmga2_Launcher.exe` and choose your copy. If it is encrypted, the launcher asks for the key. It then makes the game's files from your
    copy, once.
 3. Press **Play**. After that you can also start `pmga2.exe` by itself: it uses the settings you saved.
@@ -40,7 +40,7 @@ A mouse, the keyboard or a controller does all of this. Windows may warn that th
 
 ### Linux
 
-1. Download `pmga2_pc-v1.0.0-Linux-x64.AppImage` from [Releases](../../releases) and make it executable (`chmod +x`).
+1. Download `pmga2_pc-v1.0.1-Linux-x64.AppImage` from [Releases](../../releases) and make it executable (`chmod +x`).
 2. Start it and choose your copy on its setup screen, with a controller, the keyboard or a mouse.
 3. The game starts when setup is done, and from then on whenever you start the AppImage. Its settings are in the game: **PC Settings** in the main menu.
 

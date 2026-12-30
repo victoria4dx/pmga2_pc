@@ -19,6 +19,7 @@
  *
  * Nearest existing: pmga2.exe itself (starts the game, no settings) and the game's own PC Settings (the same settings, once it runs). */
 #include "launcher.h"
+#include "hid_silent.h"
 #include <dwmapi.h>
 #include <shellapi.h>
 #include <shobjidl.h>
@@ -52,7 +53,13 @@ static void colours(void)   /* the window's and its title bar's */
     DwmSetWindowAttribute(s_wnd, 36 /* DWMWA_TEXT_COLOR */, &ink, sizeof ink);
 }
 
-static void controllers(void) { if (pad_open(0)) SetTimer(s_wnd, TIMER_PAD, 10, nullptr); }
+static int s_pads_open;
+static void controllers(void)   /* opened by the timer, once every USB device has answered or a second has passed: the window does not wait */
+{
+    s_pads_open = 0;
+    hid_silent_check();
+    SetTimer(s_wnd, TIMER_PAD, 10, nullptr);
+}
 
 /* ---- Play ---- */
 static void compile_seen(long done, long total, void *) { PostMessageW(s_wnd, WM_COMPILE_SEEN, static_cast<WPARAM>(done), static_cast<LPARAM>(total)); }
@@ -244,6 +251,14 @@ static LRESULT CALLBACK wnd_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
     }
     case WM_TIMER: {
         static char was[128];
+        if (!s_pads_open) {
+            if (hid_silent_check() < 0) return 0;
+            s_pads_open = 1;
+            if (!pad_open(0)) {
+                KillTimer(h, TIMER_PAD);
+                return 0;
+            }
+        }
         int repeats, a = pad_poll(GetForegroundWindow() == h, &repeats);   /* only while this window is in front */
         if (a) act(a, repeats, BY_PAD);
         else if (strncmp(was, pad_name(), sizeof was - 1)) InvalidateRect(h, nullptr, FALSE);   /* one plugged in, or out */

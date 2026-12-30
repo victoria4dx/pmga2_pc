@@ -1,6 +1,6 @@
 """Makes a release: a portable zip for Windows and an AppImage for Linux, with nothing of the game in them, that RecompLauncher can install as well.
 
-    py -3.12 scripts/build_release.py [--version v1.0.0] [--only windows|linux] [--json-only] [--schema recomplauncher.schema.json]
+    py -3.12 scripts/build_release.py [--version v1.0.1] [--only windows|linux] [--json-only] [--schema recomplauncher.schema.json]
 
 First build what goes in (for Windows each needs Visual Studio, the first also MSYS2; for Linux, zig, on Windows too):
     port/xma_decoder/build_ffmpeg.py, port/xma_decoder/build.py, DecompPipeline's gen_xbox.py build --game pmga2, port/src/launcher/build_launcher.py
@@ -181,7 +181,7 @@ def manifest(schema):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--version", default="v1.0.0")
+    ap.add_argument("--version", default="v1.0.1")
     ap.add_argument("--only", choices=("windows", "linux"))
     ap.add_argument("--json-only", action="store_true")
     ap.add_argument("--schema", help="RecompLauncher's docs/recomplauncher.schema.json, to check against")

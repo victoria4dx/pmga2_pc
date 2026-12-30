@@ -6,6 +6,7 @@
  * SDL's own header is not needed to build this: the few calls and numbers used are written out below (SDL 3's, which it keeps as they are).
  * Nearest existing: DecompPipeline port/base/input.c - the running game's controllers; it stands on the base's window and settings. */
 #include "launcher.h"
+#include "hid_silent.h"
 #include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
@@ -65,9 +66,10 @@ int pad_open(int virtual_only)
     sdl.SetHint("SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS", "1");   /* there is no SDL window: the caller says when to listen */
     sdl.SetHint("SDL_JOYSTICK_THREAD", "1");                    /* one plugged in later is found without one */
     if (virtual_only) {   /* a check: nobody's real controller is opened */
-        static const char *const off[] = {"SDL_JOYSTICK_HIDAPI", "SDL_XINPUT_ENABLED", "SDL_DIRECTINPUT_ENABLED", "SDL_JOYSTICK_RAWINPUT", "SDL_JOYSTICK_WGI", "SDL_JOYSTICK_GAMEINPUT"};
+        static const char *const off[] = {"SDL_JOYSTICK_HIDAPI", "SDL_XINPUT_ENABLED", "SDL_JOYSTICK_DIRECTINPUT", "SDL_JOYSTICK_RAWINPUT", "SDL_JOYSTICK_WGI", "SDL_JOYSTICK_GAMEINPUT"};
         for (size_t i = 0; i < sizeof off / sizeof off[0]; i++) sdl.SetHint(off[i], "0");
     }
+    else if (!hid_silent_check()) sdl.SetHint("SDL_JOYSTICK_DIRECTINPUT", "0");   /* it would hold the window for a device that does not answer */
     if (!sdl.InitSubSystem(INIT_GAMEPAD)) return pad_close(), 0;
     return 1;
 }

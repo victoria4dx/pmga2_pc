@@ -7,6 +7,7 @@
 #include <windows.h>
 extern "C" {
 #include "xb_setup.h"
+#include "hid_silent.h"
 }
 #include "xb_game.h"
 #if defined(__linux__) && defined(XB_START_ENTRY)
@@ -337,6 +338,9 @@ int xs_setup_screen(const wchar_t *data)
     Act was = NONE;
     Uint64 next = 0;
     g_data = data;
+    int answer;
+    while ((answer = hid_silent_check()) < 0) SDL_Delay(2);
+    if (!answer) SDL_SetHint(SDL_HINT_JOYSTICK_DIRECTINPUT, "0"); // it would wait for a device that does not answer
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD) || !SDL_CreateWindowAndRenderer("Set up", 1280, 720, SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY, &w, &g_r)) {
         std::fprintf(stderr, "No window for the setup: %s\n", SDL_GetError());
         return SDL_Quit(), 0;

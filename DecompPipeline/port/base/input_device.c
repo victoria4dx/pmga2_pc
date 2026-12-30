@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include "console.h"
 #include "haptics.h"
+#include "hid_silent.h"
 #include "host.h"
 #include "input_priv.h"
 #if __has_include("port_config.h")
@@ -32,6 +33,14 @@ int input_rumble(void) { return g_rumble; }
 int input_sdl_ready(void)
 {
     if (g_sdl < 0) {
+        if (SDL_WasInit(SDL_INIT_VIDEO)) {
+            int answer;
+            while ((answer = hid_silent_check()) < 0) SDL_Delay(2); /* begun in host_window_open: a second at most */
+            if (!answer) {
+                SDL_SetHint(SDL_HINT_JOYSTICK_DIRECTINPUT, "0");
+                port_log("input: %s does not answer Windows: controllers are looked for without DirectInput, which would wait for it\n", hid_silent_who());
+            }
+        }
         g_sdl = SDL_WasInit(SDL_INIT_VIDEO) != 0 && SDL_InitSubSystem(SDL_INIT_GAMEPAD);
         if (!g_sdl) port_log("input: no host devices (headless or no SDL gamepad support): scripted input only\n");
     }

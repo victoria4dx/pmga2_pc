@@ -63,7 +63,7 @@
   "prepare": {
     "program": [
       "pmga2.exe",
-      "pmga2_pc-v1.0.0-Linux-x64.AppImage"
+      "pmga2_pc-v1.0.1-Linux-x64.AppImage"
     ],
     "args": [
       "--prepare",
@@ -80,7 +80,7 @@
   "start": {
     "program": [
       "pmga2.exe",
-      "pmga2_pc-v1.0.0-Linux-x64.AppImage"
+      "pmga2_pc-v1.0.1-Linux-x64.AppImage"
     ],
     "args": [
       "--no-setup"

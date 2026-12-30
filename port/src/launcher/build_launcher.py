@@ -35,16 +35,17 @@ def main():
     if not cl or not rc:
         sys.exit("cl.exe or rc.exe not found in the Visual Studio environment")
     obj = ROOT / "port" / "build" / "launcher"
+    base = pathlib.Path(a.pipeline).resolve() / "port" / "base"   # hid_silent.c: the game's own check for a USB device that does not answer
     obj.mkdir(parents=True, exist_ok=True)
     exe = pathlib.Path(a.out).resolve()
     res = obj / "launcher.res"   # launcher.rc: the Pac-Man icon (resource 1)
     r = subprocess.run([rc, "/nologo", f"/fo{res}", str(HERE / "launcher.rc")], env=env, cwd=HERE, capture_output=True, text=True)
     if r.returncode:
         sys.exit(f"rc failed ({r.returncode}): {(r.stdout + r.stderr).strip()}")
-    cmd = [cl, "/nologo", "/O1", "/W4", "/MP", "/MT", "/utf-8", "/std:c++17", "/DUNICODE", "/D_UNICODE", f"/Fo{obj}\\", *(str(HERE / s) for s in SOURCES), str(res),
+    cmd = [cl, "/nologo", "/O1", "/W4", "/MP", "/MT", "/utf-8", "/std:c++17", "/DUNICODE", "/D_UNICODE", f"/Fo{obj}\\", f"/I{base}", *(str(HERE / s) for s in SOURCES), str(base / "hid_silent.c"), str(res),
            "/link", "/SUBSYSTEM:WINDOWS", "/MANIFEST:EMBED", f"/OUT:{exe}"]   # the manifest inside the exe: no .manifest file beside it
     r = subprocess.run(cmd, env=env, capture_output=True, text=True)
-    out = "\n".join(x for x in (r.stdout + r.stderr).splitlines() if x.strip() not in SOURCES and x.strip() != "Generating Code...")
+    out = "\n".join(x for x in (r.stdout + r.stderr).splitlines() if x.strip() not in [*SOURCES, "hid_silent.c"] and x.strip() != "Generating Code...")
     if out:
         print(out)
     if r.returncode:

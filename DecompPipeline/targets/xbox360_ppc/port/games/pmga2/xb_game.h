@@ -17,7 +17,7 @@
 #define XB_SETTINGS_TEXT 1   /* xb_settings_text.h: --prepare writes every setting out */
 /* What RecompLauncher knows the port as, and its version (xb_achieve.c; scripts/build_release.py checks it against the release's) */
 #define XB_ACHIEVE_GAME "pmga2_pc"
-#define XB_ACHIEVE_VERSION "1.0.0"
+#define XB_ACHIEVE_VERSION "1.0.1"
 /* The game's own XAudio2 (statically linked, 82320cd0..82358518, run as guest code) drives the console's XMA decoder through its registers: first fault a
  * write of 7fea1804 in 8232de18 under 82320cd0 on the audio thread 823544b8. As for Too Human, the registers are plain memory with the kit's decoder behind
  * them (xb_xma_hw.c): silent without xma_decoder.dll */

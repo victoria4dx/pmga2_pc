@@ -1213,3 +1213,20 @@ pictures and sound level right; the AppImage by itself, unpacked in a read-only 
 On Windows `regress.py`'s five cases pass on the same source.
 
 Not checked: a real Linux PC, a graphics card's driver, the speed there, a real controller there, RecompLauncher itself, and an achievement unlocked in play.
+
+## 2026-12-29: 30 seconds of nothing at the start, from a keyboard's adapter
+
+The user: the launcher and the game "freezing for quite a while after being launched". The game's log had one picture and then 30.1 s without another, twice that
+day and never before. SDL's start of the controllers took 33 s by itself, outside the game, in `SDL_DINPUT_JoystickDetect`: DirectInput asks every input device for
+its name, one after another, on the calling thread, and the 8BitDo Retro 108's adapter (2dc8:520a, connected that day) let each question run into Windows' limit of
+5 s, once for each of its parts. All the other devices but one (a Flydigi CD2, 37d7:6001, silent too) answered within 0.1 s.
+
+`DecompPipeline/port/base/hid_silent.c` asks the same question first, all devices at once on threads of their own. If one has not answered in a second, SDL starts
+without DirectInput (`SDL_JOYSTICK_DIRECTINPUT=0`). The game, its setup screen and the launcher use it; the launcher's window does not wait for it. With the adapter
+connected: the check 1.0 s, the controllers then 0.02 s. With every device answering nothing changes.
+
+- `CancelSynchronousIo` on a silent question holds the caller until the 5 s are over, so the threads are left; a program ended at once stays in the task list till then.
+- A controller only DirectInput knows is not seen while a device is silent. SDL's environment variable `SDL_JOYSTICK_DIRECTINPUT=1` brings the old way back.
+- The launcher's check had SDL's hint by a wrong name (`SDL_DIRECTINPUT_ENABLED`), so it still asked DirectInput.
+
+The user's own run of the new build, the adapter still silent and an Apex 5 on: the longest gap there 0.65 s, not 30.1 s. Released as 1.0.1 ("v1.01").
